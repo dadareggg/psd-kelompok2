@@ -83,7 +83,58 @@ ROW_VAR = {  # --row = tinggi satu baris kartu
 CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap');
-:root { --row: __ROW__; }
+__ROWS__
+[class*="st-key-pg"] { --full:calc(100vh - __CHROME__); --third:calc((100vh - __CHROME__ - 2 * __GAP__) / 3); }
+/* ---------- animasi masuk halaman ----------
+   Kotak muncul satu per satu dari kiri ke kanan (urutan diatur lewat --ad),
+   lalu grafik di dalamnya tumbuh dari pangkalnya (mulai pada --cd).
+   Saat ganti tab atau filter, --ad = 0 dan --cd kecil, jadi hanya grafik
+   yang tumbuh lagi tanpa menunggu. */
+@keyframes boxIn { from { opacity:0; transform:translateY(1.2rem) scale(.985); } to { opacity:1; transform:none; } }
+@keyframes growX { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+@keyframes growY { from { transform:scaleY(0); } to { transform:scaleY(1); } }
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+@keyframes drawLine { from { stroke-dashoffset:1600; } to { stroke-dashoffset:0; } }
+@keyframes spinIn { from { transform:rotate(-90deg) scale(.55); opacity:0; } to { transform:none; opacity:1; } }
+@keyframes zoomIn { from { transform:scale(.85); opacity:0; } to { transform:none; opacity:1; } }
+[class*="st-key-card"], .kpi, .ins, .stat { animation:boxIn .5s cubic-bezier(.2,.7,.2,1) var(--ad,0s) backwards; }
+.hdr, .chips, .st-key-btn_prod { animation:fadeIn .45s ease-out backwards; }
+/* elemen pengatur urutan animasi tidak memakan tempat */
+[data-testid="stElementContainer"]:has(.adv) { display:none !important; }
+/* hanya elemen tanpa atribut transform bawaan Plotly yang diberi transform */
+[data-testid="stPlotlyChart"] .barlayer .point path,
+[data-testid="stPlotlyChart"] .pielayer,
+[data-testid="stPlotlyChart"] .treemaplayer { transform-box:fill-box; }
+[class*="st-key-gh"] .barlayer .point path { transform-origin:left center;
+  animation:growX .75s cubic-bezier(.22,.8,.25,1) calc(var(--cd,.05s) + var(--i,0) * .035s) both; }
+[class*="st-key-gv"] .barlayer .point path { transform-origin:center bottom;
+  animation:growY .75s cubic-bezier(.22,.8,.25,1) calc(var(--cd,.05s) + var(--i,0) * .035s) both; }
+[data-testid="stPlotlyChart"] .barlayer .point:nth-child(2) { --i:1; }
+[data-testid="stPlotlyChart"] .barlayer .point:nth-child(3) { --i:2; }
+[data-testid="stPlotlyChart"] .barlayer .point:nth-child(4) { --i:3; }
+[data-testid="stPlotlyChart"] .barlayer .point:nth-child(5) { --i:4; }
+[data-testid="stPlotlyChart"] .barlayer .point:nth-child(6) { --i:5; }
+[data-testid="stPlotlyChart"] .barlayer .point:nth-child(7) { --i:6; }
+[data-testid="stPlotlyChart"] .barlayer .point:nth-child(n+8) { --i:7; }
+[data-testid="stPlotlyChart"] .scatterlayer .points path { animation:fadeIn .35s ease-out calc(var(--cd,.05s) + .45s) both; }
+[data-testid="stPlotlyChart"] .scatterlayer .js-line { stroke-dasharray:1600; animation:drawLine .9s ease-out var(--cd,.05s) both; }
+[data-testid="stPlotlyChart"] .scatterlayer .js-fill,
+[data-testid="stPlotlyChart"] .textpoint, [data-testid="stPlotlyChart"] .bartext,
+[data-testid="stPlotlyChart"] .heatmaplayer, [data-testid="stPlotlyChart"] .indicatorlayer {
+  animation:fadeIn .45s ease-out calc(var(--cd,.05s) + .4s) both; }
+[data-testid="stPlotlyChart"] .pielayer { transform-origin:center; animation:spinIn .8s cubic-bezier(.22,.8,.25,1) var(--cd,.05s) both; }
+[data-testid="stPlotlyChart"] .treemaplayer { transform-origin:center; animation:zoomIn .6s ease-out var(--cd,.05s) both; }
+.sbar { animation-delay:var(--cd,.05s) !important; animation-duration:.7s !important; }
+.kring, .ring { animation:spinIn .7s cubic-bezier(.22,.8,.25,1) calc(var(--ad,0s) + .2s) both; }
+.mbv { transform-origin:center bottom; animation:growY .7s cubic-bezier(.22,.8,.25,1) calc(var(--ad,0s) + .2s) both; }
+@media (prefers-reduced-motion: reduce) { [data-testid="stPlotlyChart"] *, [class*="st-key-card"], .kpi, .ins, .stat { animation:none !important; } }
+
+/* pergantian halaman: konten baru muncul halus, konten lama tidak diredupkan */
+@keyframes pageIn { from { opacity:0; transform:translateY(.6rem); } to { opacity:1; transform:none; } }
+[data-stale="true"], .stale-element, [data-testid="stElementContainer"][data-stale="true"] {
+  opacity:1 !important; transition:none !important; }
+section[data-testid="stSidebar"] .stButton button { transition:background .18s ease, color .18s ease; }
+section[data-testid="stSidebar"] .stButton button:active { background:__PRIMARY__; color:#fff; }
 html { font-size: clamp(5px, min(1.9vh, 0.95vw), 22px) !important; }
 html, body, .stApp, .stApp button, .stApp input { font-family:'Lato',sans-serif; }
 .stApp { background:__BG__; color:__INK__; }
@@ -162,7 +213,8 @@ section[data-testid="stSidebar"] [data-testid="stPills"] button[data-testid="stB
   background:#fff !important; border:1px solid __LINE__ !important; border-radius:1.1rem !important;
   box-shadow:0 1px 3px rgba(60,20,30,.05); padding:.95rem 1.1rem .8rem 1.1rem !important;
   overflow:hidden !important; box-sizing:border-box; }
-[class*="st-key-card"] { transition:box-shadow .2s ease, border-color .2s ease; }
+[class*="st-key-card"] { position:relative; transform:perspective(1600px) rotateY(0deg);
+  transition:transform .6s cubic-bezier(.45,.05,.25,1), box-shadow .2s ease, border-color .2s ease; }
 [class*="st-key-card"]:hover { box-shadow:0 10px 26px rgba(226,59,94,.14); border-color:__PINK2__ !important; }
 .kpi { transition:box-shadow .2s ease, border-color .2s ease; }
 .kpi:hover, .stat:hover { box-shadow:0 10px 26px rgba(226,59,94,.14); border-color:__PINK2__; }
@@ -176,6 +228,15 @@ section[data-testid="stSidebar"] [data-testid="stPills"] button[data-testid="stB
 [data-testid="stLayoutWrapper"]:has(> [class*="st-key-carde"]),
 [data-testid="stLayoutWrapper"]:has(> [class*="st-key-cardt"]) {
   height:var(--row) !important; flex:0 0 var(--row) !important; }
+/* halaman Modelling: kartu potret (setinggi layar) dan kartu bertumpuk (sepertiga) */
+[class*="st-key-cardp"], [data-testid="stLayoutWrapper"]:has(> [class*="st-key-cardp"]) {
+  height:var(--full) !important; flex:0 0 var(--full) !important; }
+[class*="st-key-cards"], [data-testid="stLayoutWrapper"]:has(> [class*="st-key-cards"]) {
+  height:var(--third) !important; flex:0 0 var(--third) !important; }
+[class*="st-key-cards"] { padding:.7rem .95rem .55rem .95rem !important; }
+[class*="st-key-cards"] .chead { height:2.75rem; }
+[class*="st-key-cards"] .cbar { margin-bottom:.3rem; }
+[class*="st-key-cards"] .res { height:2.3rem; font-size:max(11px,.78rem); line-height:1.3; }
 [class*="st-key-card"] > [data-testid="stElementContainer"] { flex-shrink:0 !important; }
 /* grafik mengisi sisa ruang kartu, tidak pernah melebihi kartu */
 [data-testid="stMain"] [class*="st-key-card"] > [data-testid="stElementContainer"]:has([data-testid="stPlotlyChart"]) {
@@ -190,23 +251,29 @@ section[data-testid="stSidebar"] [data-testid="stPills"] button[data-testid="stB
 .res { height:3rem; overflow:hidden; font-size:.84rem; line-height:1.35; color:__INK__; }
 .res b { color:__PRIMARY__; }
 
-/* kpi */
+/* kpi: klik untuk membalik kartu */
 .kpi { position:relative; display:block; height:6.4rem; border:1px solid __LINE__; border-radius:1.1rem;
   background:linear-gradient(135deg,var(--t1) 0%,#fff 78%); box-sizing:border-box;
-  box-shadow:0 1px 3px rgba(60,20,30,.05); }
+  box-shadow:0 1px 3px rgba(60,20,30,.05);
+  transform:perspective(900px) rotateY(0deg); transition:transform .6s cubic-bezier(.45,.05,.25,1), box-shadow .2s ease, border-color .2s ease; }
 .kpi > summary { list-style:none; cursor:pointer; display:block; height:100%; box-sizing:border-box;
   padding:.8rem 1.1rem; border-radius:1.1rem; position:relative; overflow:hidden; }
 .kpi > summary::-webkit-details-marker { display:none; }
-.kpi > summary::before { content:""; position:absolute; left:0; top:.9rem; bottom:.9rem; width:.28rem;
+.kpi .kf::before { content:""; position:absolute; left:0; top:.9rem; bottom:.9rem; width:.28rem;
   border-radius:0 .3rem .3rem 0; background:var(--t2); }
 .kpi > summary:focus-visible { outline:2px solid __PRIMARY__; outline-offset:2px; }
 .kpi .kl::after { content:"i"; display:inline-grid; place-items:center; width:.95rem; height:.95rem; margin-left:.35rem;
   border-radius:50%; border:1px solid var(--t2); color:var(--t2); font-size:.62rem; font-style:italic; vertical-align:.08rem; }
-.kpi[open] { z-index:40; box-shadow:0 14px 34px rgba(60,20,30,.16); border-color:var(--t2); }
-.kpi .kpop { position:absolute; left:0; right:0; top:calc(100% + .35rem); z-index:41; box-sizing:border-box;
-  background:#fff; border:1px solid var(--t2); border-radius:.9rem; padding:.7rem .9rem; font-size:.84rem;
-  line-height:1.4; color:__INK__; box-shadow:0 14px 34px rgba(60,20,30,.18); animation:pop .16s ease-out; }
-.kpi .kpop b { color:var(--t2); }
+.kpi[open] { transform:perspective(900px) rotateY(180deg); border-color:var(--t2); }
+.kpi .kf { transition:visibility 0s linear .3s; }
+.kpi[open] .kf { visibility:hidden; }
+.kpi .kb { position:absolute; inset:0; z-index:2; box-sizing:border-box; transform:rotateY(180deg);
+  display:flex; flex-direction:column; justify-content:center; padding:.6rem 1rem; border-radius:1.1rem;
+  background:#fff; font-size:max(11px,.8rem); line-height:1.35; color:__INK__;
+  visibility:hidden; transition:visibility 0s linear .3s; }
+.kpi[open] .kb { visibility:visible; }
+.kpi .kb b { color:var(--t2); }
+.kpi .kb .kbh { font-size:.7rem; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--t2); margin-bottom:.2rem; }
 @keyframes pop { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
 .kpi.t0 { --t1:#FDE3EA; --t2:#E23B5E; } .kpi.t1 { --t1:#FFE8DA; --t2:#D9662F; }
 .kpi.t2 { --t1:#EDE4F7; --t2:#6D4C9F; } .kpi.t3 { --t1:#D9F0EF; --t2:#1F8A8A; }
@@ -233,16 +300,93 @@ section[data-testid="stSidebar"] [data-testid="stPills"] button[data-testid="stB
 .ins > *:not(.ins-bg):not(.ins-shade) { position:relative; z-index:1; }
 .tag { display:inline-block; align-self:flex-start; font-size:.8rem; font-weight:700; letter-spacing:.04em;
   padding:.3rem .7rem; border-radius:999px; background:rgba(255,255,255,.22); }
-.ins-t { font-family:'Playfair Display',serif; font-weight:700; font-size:1.5rem; line-height:1.15; margin-top:.8rem; }
-.ins-big { font-family:'Playfair Display',serif; font-size:2.6rem; line-height:1.05; margin-top:.6rem; color:#FFE3EA; }
-.ins-sub { font-size:.84rem; color:#FFE0E7; margin-top:.15rem; }
-.ins-how { display:flex; flex-direction:column; gap:.65rem; margin-top:.9rem; }
-.ins-row .lb { font-size:max(11.5px,.9rem); font-weight:900;
-  color:#FFC2D0; padding-bottom:.15rem; border-bottom:1px solid rgba(255,255,255,.28); }
-.ins-row .tx { font-size:max(11.5px,.88rem); line-height:1.4; margin-top:.3rem; color:#FFF6F8; }
-.ins-row .tx b { color:#fff; }
-.ins-pill { margin-top:auto; font-size:max(11.5px,.88rem); line-height:1.35; font-weight:700; padding:.65rem .8rem;
+.ins-t { font-family:'Playfair Display',serif; font-weight:700; font-size:1.4rem; line-height:1.15; margin-top:.8rem; }
+.ins-bigbox { margin-top:.9rem; padding:.75rem .95rem .8rem; border-radius:1rem; background:rgba(255,255,255,.15);
+  border:1px solid rgba(255,255,255,.28); }
+.ins-big { font-family:'Playfair Display',serif; font-weight:700; font-size:3.2rem; line-height:1; color:#fff; }
+.ins-sub { font-size:max(12px,.95rem); line-height:1.3; color:#FFE9EE; margin-top:.35rem; }
+.ins-how { display:flex; flex-direction:column; gap:.95rem; margin-top:1.1rem; }
+.ins-pt { display:flex; gap:.7rem; align-items:flex-start; }
+.ins-pt .dot { flex:none; width:.85rem; height:.85rem; border-radius:50%; background:#FFC2D0; margin-top:.28rem;
+  box-shadow:0 0 0 .25rem rgba(255,255,255,.2); }
+.ins-pt b { display:block; font-size:max(13px,1.08rem); font-weight:900; line-height:1.2; color:#fff; }
+.ins-pt span:not(.dot) { display:block; font-size:max(12px,.95rem); line-height:1.35; margin-top:.15rem; color:#FFE9EE; }
+/* key insight setengah tinggi (halaman Modelling, kanan bawah) */
+.ins.half { height:var(--row); padding:.85rem 1rem .8rem; border-radius:1.1rem; }
+.ins.half .tag { font-size:.72rem; padding:.22rem .6rem; }
+.ins.half .ins-t { font-size:1.12rem; margin-top:.45rem; }
+.ins.half .ins-bigbox { margin-top:.45rem; padding:.45rem .75rem .5rem; }
+.ins.half .ins-big { font-size:2.2rem; }
+.ins.half .ins-sub { font-size:max(11px,.8rem); margin-top:.2rem; }
+.ins.half .ins-how { gap:.45rem; margin-top:.55rem; }
+.ins.half .ins-pt { gap:.5rem; }
+.ins.half .ins-pt .dot { width:.65rem; height:.65rem; margin-top:.22rem; }
+.ins.half .ins-pt b { font-size:max(11.5px,.88rem); }
+.ins.half .ins-pt span:not(.dot) { font-size:max(11px,.78rem); line-height:1.3; margin-top:.05rem; }
+.ins-pill { margin-top:auto; font-size:max(12px,.92rem); line-height:1.35; font-weight:700; padding:.7rem .85rem;
   border-radius:.9rem; background:rgba(40,0,18,.42); }
+
+/* kotak isian brand dan produk di kartu uji coba */
+[class*="st-key-card"] [data-testid="stSelectbox"] label p { font-size:.8rem !important; font-weight:700; color:__MUTED__; }
+[class*="st-key-card"] [data-testid="stSelectbox"] label { min-height:0; margin-bottom:.15rem; }
+[class*="st-key-card"] [data-testid="stSelectbox"] [data-baseweb="select"] > div { min-height:2.3rem; border-radius:.7rem;
+  border-color:__LINE__; background:#fff; font-size:.88rem; }
+[class*="st-key-card"] [data-testid="stSelectbox"] [data-baseweb="select"] > div:hover { border-color:__PINK2__; }
+
+/* kartu prediksi (potret) */
+.pbig { margin:.5rem 0 .1rem; padding:.75rem 1rem; border-radius:1rem;
+  background:linear-gradient(135deg,__BLUSH__ 0%,#fff 85%); border:1px solid __LINE__; }
+.pbig-l { font-size:.78rem; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:__PRIMARY__; }
+.pbig-v { font-family:'Playfair Display',serif; font-weight:700; font-size:3.4rem; line-height:1; color:__INK__; margin-top:.15rem; }
+.pbig-v small { font-size:1.6rem; color:__MUTED__; margin-left:.1rem; }
+.pbig-s { font-size:.82rem; color:__MUTED__; margin-top:.2rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.psec { font-size:.78rem; font-weight:700; color:__MUTED__; margin-top:.45rem; }
+[class*="st-key-cardp"] [data-testid="stSelectbox"] { margin-bottom:.1rem; }
+
+/* tabel prediksi beli lagi per produk */
+.psum { margin:.2rem 0 .1rem; padding:.45rem .7rem .4rem; border-radius:.8rem; background:__BLUSH__; }
+.psum-t { display:flex; align-items:baseline; gap:.6rem; margin-bottom:.3rem; font-size:max(11px,.84rem); }
+.psum-t span { color:__MUTED__; font-size:max(10px,.74rem); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.psum .pleg { flex-wrap:wrap; row-gap:.1rem; } .psum .pleg em { font-size:max(10px,.7rem); }
+.psum .pleg { margin:.3rem 0 0; }
+/* tabel mengisi sisa tinggi kartu (judul, isian, dan ringkasan sekitar 14rem) */
+[class*="st-key-card"] [data-testid="stDataFrameResizable"] { height:calc(var(--row) - 14.2rem) !important; min-height:6rem; }
+[class*="st-key-cardp"] [data-testid="stDataFrameResizable"] { height:calc(var(--full) - 14.2rem) !important; }
+/* tabel prediksi hanya bisa digulir ke atas-bawah */
+[class*="st-key-cardp"] .dvn-scroller { overflow-x:hidden !important; }
+[class*="st-key-card"] [data-testid="stDataFrame"] { height:auto !important; }
+.ptab { max-height:calc(var(--row) - 9.3rem); overflow:auto; margin-top:.15rem; }
+.ptab table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:max(11px,.84rem); color:__INK__; }
+.ptab th { position:sticky; top:0; z-index:1; background:#fff; text-align:left; font-weight:700; color:__MUTED__;
+  font-size:max(10.5px,.76rem); padding:.3rem .4rem; border-bottom:1px solid __LINE__; }
+.ptab th:nth-child(1) { width:34%; } .ptab th:nth-child(2) { width:11%; } .ptab th:nth-child(3) { width:10%; }
+.ptab th:nth-child(5) { width:14%; }
+.ptab.semua th:nth-child(1) { width:29%; } .ptab.semua th:nth-child(2) { width:14%; }
+.ptab.semua th:nth-child(3) { width:9%; } .ptab.semua th:nth-child(4) { width:9%; }
+.ptab.semua th:nth-child(5) { width:auto; } .ptab.semua th:nth-child(6) { width:12%; }
+.ptab td { padding:.32rem .4rem; border-bottom:1px solid __LINE__; vertical-align:middle; }
+.ptab .num { text-align:right; font-variant-numeric:tabular-nums; }
+.ptab .pn1 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ptab tr.tot td { background:__BLUSH__; font-weight:700; }
+.ptab tbody tr:hover td { background:#FFF6F8; }
+.pleg { display:flex; gap:.8rem; align-items:center; font-size:max(10.5px,.76rem); color:__MUTED__; margin-bottom:.15rem; }
+.pleg span { display:flex; align-items:center; gap:.3rem; color:__INK__; }
+.pleg i { width:.7rem; height:.7rem; border-radius:.2rem; display:inline-block; }
+.pleg em { margin-left:auto; font-style:normal; }
+.sbar { display:flex; height:1.05rem; border-radius:.35rem; overflow:hidden; background:__LINE__;
+  transform-origin:left center; animation:growX 1s cubic-bezier(.22,.8,.25,1) both; }
+.sbar i { display:flex; align-items:center; justify-content:center; height:100%; font-style:normal;
+  font-size:max(9.5px,.68rem); font-weight:700; color:#fff; }
+.sbar i + i { border-left:2px solid #fff; }
+
+/* hasil tebakan model */
+.pred { display:grid; grid-template-columns:repeat(3,1fr); gap:.55rem; margin:.35rem 0 .15rem; }
+.pred .pt { border:1px solid __LINE__; border-radius:.9rem; padding:.4rem .65rem .5rem; background:#fff; }
+.pred .pt.on { background:__BLUSH__; border-color:__PRIMARY__; }
+.pred .pl { font-size:.8rem; color:__MUTED__; font-weight:700; }
+.pred .pn { font-family:'Playfair Display',serif; font-weight:700; font-size:1.7rem; line-height:1.1; color:__INK__; }
+.pred .pb { height:.32rem; border-radius:99px; background:__LINE__; margin-top:.3rem; overflow:hidden; }
+.pred .pb i { display:block; height:100%; }
 
 /* teks dalam kartu */
 .bl { margin:.1rem 0 0 0; padding-left:1.05rem; font-size:max(11.5px,.9rem); line-height:1.38; color:__INK__; }
@@ -270,18 +414,44 @@ section[data-testid="stSidebar"] [data-testid="stPills"] button[data-testid="stB
 .stat .st1 { flex:1; min-width:0; }
 .stat .sv { font-family:'Playfair Display',serif; font-size:1.9rem; line-height:1.1; color:__PRIMARY__; }
 .stat .sd { font-size:.8rem; line-height:1.25; margin-top:.15rem; color:__INK__; }
-.sviz { flex:0 0 5.4rem; display:flex; justify-content:center; }
+.sviz { flex:0 0 auto; display:flex; justify-content:center; }
+.mbs.n3 { gap:.45rem; } .mbs.n3 .mb { width:2rem; }
+.stat .ring { width:4.2rem; height:4.2rem; } .stat .ring span { width:3rem; height:3rem; font-size:1rem; }
 .mbs { display:flex; gap:.7rem; align-items:flex-end; height:5.2rem; }
 .mb { display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; width:2.3rem; }
 .mb b { font-size:max(10.5px,.74rem); color:__INK__; margin-bottom:.15rem; }
 .mbv { width:100%; border-radius:.45rem .45rem .2rem .2rem; min-height:.25rem; }
 .mb span { font-size:.7rem; color:__MUTED__; margin-top:.2rem; }
+.dbw { width:9.5rem; display:flex; flex-direction:column; gap:.3rem; }
+.db { display:flex; flex-direction:column; gap:.1rem; }
+.db > span { font-size:.68rem; color:__MUTED__; font-weight:700; }
+.dbt { display:flex; height:1.05rem; border-radius:.35rem; overflow:hidden; transform-origin:left center;
+  animation:growX 1s cubic-bezier(.22,.8,.25,1) calc(var(--ad,0s) + .35s) both; }
+.dbt i { display:flex; align-items:center; justify-content:center; font-style:normal; font-size:max(9.5px,.66rem);
+  font-weight:700; color:#fff; }
+.dbt i + i { border-left:2px solid #fff; }
+.dbl { display:flex; gap:.5rem; font-size:.62rem; color:__MUTED__; }
+.dbl span { display:flex; align-items:center; gap:.2rem; }
+.dbl i { width:.55rem; height:.55rem; border-radius:.15rem; display:inline-block; }
 .ring { width:4.8rem; height:4.8rem; border-radius:50%; display:grid; place-items:center;
   background:conic-gradient(__PRIMARY__ calc(var(--p) * 1%), __BLUSH__ 0); }
 .ring span { width:3.5rem; height:3.5rem; border-radius:50%; background:#fff; display:grid; place-items:center;
   font-family:'Playfair Display',serif; font-size:1.1rem; color:__INK__; }
 
-/* toggle */
+/* toggle: selalu satu baris, huruf mengecil kalau tidak muat */
+[data-testid="stMain"] [data-testid="stElementContainer"]:has(> [data-testid="stButtonGroup"]) { width:100% !important; align-self:stretch !important; }
+[data-testid="stMain"] [data-testid="stButtonGroup"] { container-type:inline-size; width:100%; }
+[data-testid="stMain"] [data-testid="stButtonGroup"] [role="radiogroup"],
+[data-testid="stMain"] [data-testid="stButtonGroup"] [role="toolbar"] { flex-wrap:nowrap !important; gap:.25rem !important; width:100%; }
+[data-testid="stMain"] [data-testid="stButtonGroup"] button { flex:0 1 auto; min-width:0; min-height:0; padding:.14rem .45rem !important;
+  border-radius:.55rem !important; background:#fff !important; border:1px solid __LINE__ !important; color:__INK__ !important; }
+[data-testid="stMain"] [data-testid="stButtonGroup"] button p {
+  font-size:.82rem !important; white-space:nowrap !important; overflow:hidden; text-overflow:ellipsis; color:inherit !important; }
+[data-testid="stMain"] [data-testid="stButtonGroup"] button[aria-checked="true"],
+[data-testid="stMain"] [data-testid="stButtonGroup"] button[aria-pressed="true"],
+[data-testid="stMain"] [data-testid="stButtonGroup"] button[kind*="Active"] {
+  background:__BLUSH__ !important; border-color:__PRIMARY__ !important; color:__PRIMARY__ !important; font-weight:700; }
+[data-testid="stMain"] [data-testid="stButtonGroup"] button[aria-checked="true"] p { font-weight:700; }
 [data-testid="stSegmentedControl"] { margin:.1rem 0 .25rem 0; }
 [data-testid="stSegmentedControl"] button { padding:.12rem .6rem; min-height:0; background:#fff !important;
   border:1px solid __LINE__ !important; color:__INK__ !important; }
@@ -309,28 +479,36 @@ section[data-testid="stSidebar"] [data-testid="stPills"] button[data-testid="stB
   background:__PRIMARY__ !important; border-color:__PRIMARY__ !important; color:#fff !important; }
 section[data-testid="stSidebar"] [data-baseweb="tag"] { max-width:100%; background:__PRIMARY__; font-size:.74rem; }
 
-/* ---------- penjelasan kartu (klik judul) ---------- */
-.cd { position:relative; }
-.cd > summary { list-style:none; cursor:pointer; position:relative; }
+/* ---------- penjelasan kartu: klik judul, kartu berbalik ---------- */
+.cd > summary { list-style:none; cursor:pointer; }
 .cd > summary::-webkit-details-marker { display:none; }
+.cd > summary .chead { position:relative; }
 .cd > summary:hover .ct { color:__PRIMARY__; }
 .cd > summary:focus-visible { outline:2px solid __PRIMARY__; outline-offset:3px; border-radius:.4rem; }
+/* elemen di antara kartu dan sisi belakang tidak boleh jadi patokan posisi */
+[class*="st-key-card"] :is([data-testid="stElementContainer"], [data-testid="stMarkdown"],
+  [data-testid="stMarkdownContainer"], .element-container, .stMarkdown):has(.cd) { position:static !important; }
 .cinfo { position:absolute; right:0; top:.45rem; width:1.25rem; height:1.25rem; border-radius:50%; display:grid; place-items:center;
   border:1px solid __PRIMARY__; color:__PRIMARY__; font-size:.78rem; font-style:italic; font-family:'Playfair Display',serif;
   background:#fff; transition:background .15s ease, color .15s ease; }
-.cd[open] .cinfo, .cd > summary:hover .cinfo { background:__PRIMARY__; color:#fff; }
-.cins { position:absolute; left:-.2rem; right:-.2rem; top:calc(100% + .1rem); z-index:30; box-sizing:border-box;
-  height:calc(var(--row) - 6.2rem); overflow:auto; padding:.8rem 1rem;
-  background:linear-gradient(160deg,#FFF3F6 0%,#fff 70%); border:1px solid __PINK2__; border-radius:.9rem;
-  box-shadow:0 12px 28px rgba(226,59,94,.16); font-size:.82rem; line-height:1.42; color:__INK__;
-  animation:pop .16s ease-out; }
-.cins p { margin:0 0 .55rem 0; } .cins b { color:__PRIMARY__; }
-.chint { color:__MUTED__; font-size:.74rem; margin-top:.2rem; }
+.cd > summary:hover .cinfo { background:__PRIMARY__; color:#fff; }
+[class*="st-key-card"]:has(.cd[open]) { transform:perspective(1600px) rotateY(180deg); border-color:__PINK2__ !important; }
+[class*="st-key-card"] > * { transition:visibility 0s linear .3s; }
+[class*="st-key-card"]:has(.cd[open]) > * { visibility:hidden; }
+.cback { position:absolute; inset:0; z-index:5; box-sizing:border-box; transform:rotateY(180deg);
+  display:flex; flex-direction:column; gap:.55rem; padding:1.1rem 1.3rem; overflow:auto; border-radius:1.1rem;
+  background:linear-gradient(160deg,#FFF3F6 0%,#fff 65%); color:__INK__; cursor:pointer;
+  visibility:hidden; transition:visibility 0s linear .3s; }
+.cd[open] .cback { visibility:visible; }
+.cbt { font-family:'Playfair Display',serif; font-size:1.12rem; font-weight:700; line-height:1.2; }
+.cbp { font-size:max(11.5px,.88rem); line-height:1.42; }
+.cbp b { display:block; font-size:.7rem; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:__PRIMARY__; margin-bottom:.05rem; }
+.chint { margin-top:auto; color:__MUTED__; font-size:.74rem; }
 
 /* ---------- responsif (titik putus: 1279, 1023, 767, 560 px) ---------- */
 @media (max-width: 1279px), (max-height: 560px) {
   html { font-size:clamp(13px, 0.9vw + 6px, 16px) !important; }
-  :root { --row:27rem !important; }
+  [class*="st-key-pg"] { --row:27rem !important; --full:40rem !important; --third:25rem !important; }
   [data-testid="stMain"], section.main { overflow-y:auto !important; overflow-x:hidden !important; }
   .block-container { padding:1rem 1.2rem 3rem 1.2rem !important; }
   [data-testid="stHorizontalBlock"] { flex-wrap:wrap !important; }
@@ -340,8 +518,9 @@ section[data-testid="stSidebar"] [data-baseweb="tag"] { max-width:100%; backgrou
   [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:has(.stat) { flex:1 1 15rem !important; }
   .hdr { height:auto; } .sub { white-space:normal; }
   .chips { height:auto; justify-content:flex-start; flex-wrap:wrap; margin-bottom:.5rem; }
-  .ins { height:auto; min-height:0; }
+  .ins, .ins.half { height:auto; min-height:0; }
   .ins-pill { margin-top:1rem; }
+  .pred { grid-template-columns:1fr; }
   .ct, .cs { white-space:normal; }
   .chead { height:auto; min-height:3.1rem; }
   [data-testid="stSegmentedControl"] button, section[data-testid="stSidebar"] [data-testid="stPills"] button { min-height:2.3rem; }
@@ -357,7 +536,7 @@ section[data-testid="stSidebar"] [data-baseweb="tag"] { max-width:100%; backgrou
   .ttl { font-size:2.1rem; }
   [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { flex:1 1 100% !important; min-width:100% !important; }
   [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:has(.kpi) { flex:1 1 calc(50% - .5rem) !important; min-width:calc(50% - .5rem) !important; }
-  :root { --row:28rem !important; }
+  [class*="st-key-pg"] { --row:28rem !important; }
 }
 @media (max-width: 560px) {
   .chip { min-width:0; flex:1; padding:.4rem .6rem; }
@@ -369,6 +548,8 @@ section[data-testid="stSidebar"] [data-baseweb="tag"] { max-width:100%; backgrou
 .stApp button:focus-visible, .stApp summary:focus-visible { outline:2px solid __PRIMARY__ !important; outline-offset:2px; }
 </style>
 """
+CSS = CSS.replace("__ROWS__", "\n".join(
+    f".st-key-pg{i} {{ --row: {ROW_VAR[p]}; }}" for i, p in enumerate(PAGES)))
 for k, v in {"__BG__": BG, "__INK__": INK, "__GAP__": GAPR, "__CHROME__": CHROME,
              "__PINK2__": PINK2, "__PRIMARY__": PRIMARY, "__MUTED__": MUTED,
              "__LINE__": LINE, "__DEEP__": DEEP, "__BLUSH__": BLUSH}.items():
@@ -468,7 +649,12 @@ def plot(fig, legend=None, margin=None, key=None, select=None):
     if legend:
         fig.update_layout(legend=legend)
     _n[0] += 1
-    kw = {"config": {"displayModeBar": False}, "key": key or f"pc{_n[0]}", "theme": None}
+    # awalan key menentukan arah animasi tumbuh: gh = batang mendatar,
+    # gv = batang tegak/lainnya (lihat CSS "grafik tumbuh")
+    if not key:
+        datar = any(getattr(t, "orientation", None) == "h" for t in fig.data)
+        key = f"{'gh' if datar else 'gv'}_pc{_n[0]}"
+    kw = {"config": {"displayModeBar": False}, "key": key, "theme": None}
     modes = [dict(on_select=select, selection_mode="points"), {}] if select \
         else [{}]
     for sm in modes:
@@ -480,38 +666,79 @@ def plot(fig, legend=None, margin=None, key=None, select=None):
     return None
 
 
+ANIM = {"i": 0, "masuk": True}
+
+
+def next_ad():
+    """Jeda animasi masuk untuk kotak berikutnya (urutan kiri ke kanan,
+    atas ke bawah). Bila bukan saat masuk halaman, jedanya nol."""
+    if not ANIM["masuk"]:
+        return 0.0
+    d = 0.05 + ANIM["i"] * 0.06
+    ANIM["i"] += 1
+    return d
+
+
+def ad_style(d):
+    return f'style="--ad:{d:.2f}s;--cd:{(d + 0.3) if d else 0.05:.2f}s"'
+
+
 def card(kind):
     """kind: r = kartu grafik, t = grafik + toggle, e = grafik + satu baris
     keterangan, m = kartu model (toggle + keterangan), q = halaman 4."""
     _c[0] += 1
-    for kw in ({"border": True, "key": f"card{kind}{_c[0]}"}, {"border": True}):
+    key = f"card{kind}{_c[0]}"
+    d = next_ad()
+    st.markdown(f'<style class="adv">.st-key-{key} {{ --ad:{d:.2f}s; '
+                f'--cd:{(d + 0.3) if d else 0.05:.2f}s; }}</style>'
+                '<span class="adv"></span>', unsafe_allow_html=True)
+    for kw in ({"border": True, "key": key}, {"border": True}):
         try:
             return st.container(**kw)
         except TypeError:
             continue
 
 
-def card_head(title, sub="", ins=""):
-    """Judul kartu. Kalau ada `ins`, judul bisa diklik untuk membuka penjelasan."""
+def card_head(title, sub="", ins=None):
+    """Judul kartu. Kalau ada `ins` (daftar pasangan label dan teks), judul
+    bisa diklik dan kartu berbalik menampilkan penjelasan singkat."""
+    head = (f'<div class="chead"><div class="cbar"></div>'
+            f'<div class="ct">{title}</div><div class="cs">{sub}</div>'
+            + ('<span class="cinfo">i</span>' if ins else '') + '</div>')
     if not ins:
-        st.markdown(f'<div class="chead"><div class="cbar"></div>'
-                    f'<div class="ct">{title}</div><div class="cs">{sub}</div>'
-                    f'</div>', unsafe_allow_html=True)
+        st.markdown(head, unsafe_allow_html=True)
         return
-    paras = "".join(f"<p>{p}</p>" for p in ins.split("\n"))
+    paras = "".join(f'<div class="cbp"><b>{a}</b>{b}</div>' for a, b in ins)
     st.markdown(
-        f'<details class="cd"><summary class="chead"><div class="cbar"></div>'
-        f'<div class="ct">{title}</div><div class="cs">{sub}</div>'
-        f'<span class="cinfo">i</span></summary>'
-        f'<div class="cins">{paras}<div class="chint">Klik judul lagi untuk '
-        f'menutup</div></div></details>', unsafe_allow_html=True)
+        f'<details class="cd"><summary>{head}<div class="cback">'
+        f'<div class="cbt">{title}</div>{paras}'
+        f'<div class="chint">Klik kartu untuk membalik kembali</div></div>'
+        f'</summary></details>', unsafe_allow_html=True)
 
 
 def result(txt):
     st.markdown(f'<div class="res">{txt}</div>', unsafe_allow_html=True)
 
 
+TOGGLE_CSS = []
+
+
+def tab_now(key, options):
+    """Tab yang sedang aktif, dibaca sebelum tombol tab digambar, supaya
+    penjelasan di balik kartu bisa mengikuti tab."""
+    v = st.session_state.get(key)
+    return v if v in options else options[0]
+
+
 def toggle(options, key):
+    """Tombol tab. Ukuran huruf dihitung dari lebar kartu dan panjang label,
+    jadi semua tab selalu muat dalam satu baris."""
+    n, huruf = len(options), sum(len(o) for o in options)
+    ruang = n * 1.05 + (n - 1) * 0.25
+    TOGGLE_CSS.append(
+        f"[data-testid=\"stMain\"] .st-key-{key} [data-testid=\"stButtonGroup\"] "
+        f"button p {{ font-size:max(8px, min(.82rem, "
+        f"calc((100cqi - {ruang:.2f}rem) / {huruf * 0.5:.2f}))) !important; }}")
     try:
         v = st.segmented_control("Tampilan", options, default=options[0],
                                  key=key, label_visibility="collapsed")
@@ -531,40 +758,42 @@ ICON = {  # ikon sederhana untuk kartu KPI (viewBox 24x24)
 
 
 def kpi(col, label, value, unit, sub, icon="heart", tone=0, desc="", pct=None):
-    """Kartu KPI: klik untuk membuka penjelasan angkanya."""
+    """Kartu KPI: klik untuk membalik kartu dan membaca penjelasan angkanya."""
     vis = (f'<div class="kring" style="--p:{max(0, min(100, pct)):.0f}"></div>'
            if pct is not None else
            f'<div class="kico"><svg viewBox="0 0 24 24" fill="currentColor" '
            f'style="color:var(--t2)"><path d="{ICON[icon]}"/></svg></div>')
-    pop = f'<div class="kpop">{desc}</div>' if desc else ""
+    back = (f'<div class="kb"><div class="kbh">{label}</div>{desc}</div>'
+            if desc else "")
     col.markdown(
-        f'<details class="kpi t{tone}"><summary>{vis}'
+        f'<details class="kpi t{tone}" {ad_style(next_ad())}><summary><div class="kf">{vis}'
         f'<div class="kl">{label}</div>'
         f'<div class="kv">{value}<small>{unit}</small></div>'
-        f'<div class="ks">{sub}</div></summary>{pop}</details>',
+        f'<div class="ks">{sub}</div></div>{back}</summary></details>',
         unsafe_allow_html=True)
 
 
-def insight(page, title, big, bigsub, rows, pill):
-    """Kotak Key Insight: angka utama, lalu tiga paragraf pendek."""
+def insight(page, title, big, bigsub, points, pill=None, half=False):
+    """Kotak Key Insight berbentuk infografis: angka besar, tiga poin pendek."""
     foto, pos = FOTO[page]
     b64 = img_b64(foto)
     bg = (f'<div class="ins-bg" style="background-image:url(data:image/jpeg;'
           f'base64,{b64});background-position:{pos}"></div>' if b64 else "")
-    items = "".join(f'<div class="ins-row"><div class="lb">{c}</div>'
-                    f'<div class="tx">{t}</div></div>' for c, t in rows)
+    items = "".join(f'<div class="ins-pt"><span class="dot"></span><div>'
+                    f'<b>{h}</b><span>{t}</span></div></div>'
+                    for h, t in points)
     st.markdown(
-        f'<div class="ins">{bg}<div class="ins-shade"></div>'
+        f'<div class="ins{" half" if half else ""}" {ad_style(next_ad())}>{bg}<div class="ins-shade"></div>'
         f'<div class="tag">Key insight</div>'
-        f'<div class="ins-t">{title}</div><div class="ins-big">{big}</div>'
-        f'<div class="ins-sub">{bigsub}</div>'
-        f'<div class="ins-how">{items}</div>'
-        f'<div class="ins-pill">{pill}</div></div>', unsafe_allow_html=True)
+        f'<div class="ins-t">{title}</div>'
+        f'<div class="ins-bigbox"><div class="ins-big">{big}</div>'
+        f'<div class="ins-sub">{bigsub}</div></div>'
+        f'<div class="ins-how">{items}</div></div>', unsafe_allow_html=True)
 
 
 def stat_card(col, label, big, desc, visual):
     col.markdown(
-        f'<div class="stat"><div class="kl">{label}</div><div class="sb">'
+        f'<div class="stat" {ad_style(next_ad())}><div class="kl">{label}</div><div class="sb">'
         f'<div class="st1"><div class="sv">{big}</div>'
         f'<div class="sd">{desc}</div></div>'
         f'<div class="sviz">{visual}</div></div></div>',
@@ -575,9 +804,24 @@ def minibars(items):
     """items: [(label, nilai 0-1, warna, teks)] jadi batang kecil bergambar."""
     cols = "".join(
         f'<div class="mb"><b>{t}</b><div class="mbv" style="height:'
-        f'{max(v, 0.04) * 100:.0f}%;background:{c}"></div>'
+        f'{max(v, 0.04) * 62:.0f}%;background:{c}"></div>'
         f'<span>{lab}</span></div>' for lab, v, c, t in items)
-    return f'<div class="mbs">{cols}</div>'
+    return f'<div class="mbs n{len(items)}">{cols}</div>'
+
+
+def duabar(items):
+    """Dua batang 100%: porsi Yes dan porsi Maybe + No per kelompok."""
+    rows = "".join(
+        f'<div class="db"><span>{lab}</span><div class="dbt">'
+        f'<i style="width:{v:.1f}%;background:{PRIMARY}">'
+        f'{f"{v:.0f}%" if v >= 18 else ""}</i>'
+        f'<i style="width:{100 - v:.1f}%;background:{GREY};color:{INK}">'
+        f'{f"{100 - v:.0f}%" if 100 - v >= 18 else ""}</i></div></div>'
+        for lab, v in items)
+    leg = (f'<div class="dbl"><span><i style="background:{PRIMARY}"></i>Yes'
+           f'</span><span><i style="background:{GREY}"></i>Maybe + No</span>'
+           '</div>')
+    return f'<div class="dbw">{rows}{leg}</div>'
 
 
 def ring(pct, text):
@@ -649,22 +893,37 @@ def gauge(value):
     plot(fig, margin=dict(l=24, r=24, t=18, b=0))
 
 
-def treemap(labels, values):
+def treemap(labels, values, scale=None):
     fig = go.Figure(go.Treemap(
         labels=labels, parents=[""] * len(labels), values=values,
         marker=dict(colors=values, line=dict(width=3, color="#fff"),
-                    colorscale=[[0, BLUSH], [0.5, PINK2], [1, "#EE6F8B"]]),
+                    colorscale=scale or [[0, BLUSH], [0.5, PINK2],
+                                         [1, "#EE6F8B"]]),
         texttemplate="<b>%{label}</b><br>%{value:.0f}%",
         textfont=dict(size=13, color=INK), pathbar=dict(visible=False),
         hovertemplate="%{label}: %{value:.1f}% ulasan<extra></extra>"))
     plot(fig, margin=dict(l=0, r=0, t=0, b=0))
 
 
+LAMA_ORD = {"< 1 minggu": 1, "1 minggu - 1 bulan": 2, "1-3 bulan": 3,
+            "3-6 bulan": 4, "6 bulan - 1 tahun": 5, "> 1 tahun": 6}
+BELI_ORD = {"No": 0, "Maybe": 1, "Yes": 2}
+
+
 def efek_hubungan(d):
-    """Kekuatan hubungan tiap peubah dengan beli_lagi (0 sampai 1).
-    Peubah angka: eta. Peubah kategori: Cramer's V. Harga min dan harga maks
-    digabung jadi satu baris (diambil yang lebih besar)."""
-    y = d["beli_lagi"]
+    """Korelasi Spearman (r) tiap peubah dengan niat beli ulang.
+    Niat beli ulang diberi kode No 0, Maybe 1, Yes 2. Lama pakai diberi urutan
+    1 sampai 6, rekomendasi 0 atau 1. Harga min dan harga maks digabung jadi
+    satu baris (diambil yang korelasinya lebih kuat)."""
+    yr = d["beli_lagi"].map(BELI_ORD).astype(float).rank()
+
+    def sp(x):
+        x = pd.Series(x, index=d.index).astype(float)
+        if x.nunique() < 2 or yr.nunique() < 2:
+            return 0.0
+        r = x.rank().corr(yr)
+        return 0.0 if pd.isna(r) else float(r)
+
     rows, harga = [], []
     for col, nama in [("rating", "Rating"),
                       ("sub_rating_efektivitas", "Efektivitas"),
@@ -673,31 +932,47 @@ def efek_hubungan(d):
                       ("sub_rating_kualitas_harga", "Kualitas harga"),
                       ("harga_min", "Harga"),
                       ("harga_max", "Harga")]:
-        x = d[col].astype(float)
-        gm = x.mean()
-        ssb = sum(len(v) * (v.mean() - gm) ** 2 for _, v in x.groupby(y))
-        sst = ((x - gm) ** 2).sum()
-        e = float(np.sqrt(ssb / sst)) if sst else 0.0
-        (harga if nama == "Harga" else rows).append((nama, e, "eta"))
-    rows.append(("Harga", max(e for _, e, _m in harga), "eta"))
-    for col, nama in [("rekomendasi", "Rekomendasi"),
-                      ("lama_penggunaan", "Lama pakai")]:
-        ct = pd.crosstab(d[col], y).values.astype(float)
-        n = ct.sum()
-        exp = ct.sum(1, keepdims=True) * ct.sum(0, keepdims=True) / n
-        chi2 = ((ct - exp) ** 2 / exp).sum()
-        den = n * max(min(ct.shape) - 1, 1)
-        rows.append((nama, float(np.sqrt(chi2 / den)), "Cramér's V"))
-    return pd.DataFrame(rows, columns=["Peubah", "Kekuatan", "Metode"]
-                        ).sort_values("Kekuatan")
+        (harga if nama == "Harga" else rows).append((nama, sp(d[col])))
+    rows.append(max(harga, key=lambda t: abs(t[1])))
+    rows.append(("Rekomendasi", sp((d["rekomendasi"] == "Yes").astype(int))))
+    rows.append(("Lama pakai", sp(d["lama_penggunaan"].map(LAMA_ORD))))
+    out = pd.DataFrame(rows, columns=["Peubah", "r"])
+    out["abs"] = out["r"].abs()
+    return out.sort_values("abs").reset_index(drop=True)
+
+
+def tier_harga(d):
+    """Persen ingin beli lagi per tiga tingkat harga (batas dari seluruh
+    data: sepertiga termurah, tengah, termahal; harga = rata-rata min-maks)."""
+    h_all = (df_all["harga_min"] + df_all["harga_max"]) / 2
+    b1, b2 = h_all.quantile([1 / 3, 2 / 3])
+    h = (d["harga_min"] + d["harga_max"]) / 2
+    t = np.where(h <= b1, "Murah", np.where(h <= b2, "Sedang", "Mahal"))
+    return {k_: pct_yes(d.loc[t == k_, "beli_lagi"])
+            for k_ in ["Murah", "Sedang", "Mahal"]}
+
+
+def r_of(ef, nama):
+    return float(ef.loc[ef["Peubah"] == nama, "r"].iloc[0])
+
+
+def kekuatan(r):
+    """Label kekuatan korelasi (patokan Cohen: 0,1 lemah, 0,3 sedang, 0,5 kuat)."""
+    a = abs(round(r, 2))
+    return ("hampir nol" if a < 0.1 else "lemah" if a < 0.3
+            else "sedang" if a < 0.5 else "kuat")
 
 
 def chart_efek(d, size=15):
+    """Satu ukuran saja: korelasi Spearman r. Panjang batang = besar r."""
     ef = efek_hubungan(d)
-    warna = [GREY if p == "Harga" else PRIMARY for p in ef["Peubah"]]
-    lolli(ef["Peubah"].tolist(), ef["Kekuatan"].round(2).tolist(),
-          text=[fmt(v, 2) for v in ef["Kekuatan"]], colors=warna, size=size,
-          hover=[f"Dihitung dengan {m_}" for m_ in ef["Metode"]])
+    warna = [GREY if a < 0.1 else PINK2 if a < 0.3 else PRIMARY
+             for a in ef["abs"].round(2)]
+    lolli(ef["Peubah"].tolist(), ef["abs"].round(3).tolist(),
+          text=[f"{fmt(r_, 2)} · {kekuatan(r_)}" for r_ in ef["r"]],
+          colors=warna, size=size, vmax=0.7,
+          hover=[f"Korelasi Spearman r = {fmt(r_, 2)} ({kekuatan(r_)})"
+                 for r_ in ef["r"]])
     return ef
 
 
@@ -714,18 +989,12 @@ def klas_summary(km, cmx):
         tot = c_["Jumlah"].sum()
         akt = c_.groupby("Aktual")["Jumlah"].sum()
         acc = c_.loc[c_["Prediksi"] == c_["Aktual"], "Jumlah"].sum() / tot
-        kap = km.loc[km["Analisis"] == nama, "Kappa"].iloc[0]
         rows.append(dict(analisis=nama, acc=acc * 100,
-                         nir=akt.max() / tot * 100, kappa=kap))
+                         nir=akt.max() / tot * 100))
     return pd.DataFrame(rows)
 
 
 # ---------------------------------------------------------------- data
-df_all = load_csv("data_bersih.csv")
-if df_all is None:
-    st.error("File `data/data_bersih.csv` belum ada.")
-    st.stop()
-
 # Data tidak punya kolom jenis produk, jadi dikelompokkan dari kata di nama produk.
 JENIS_RULES = [
     ("Pembersih wajah", ("remover", "wipes", "tissue", "micellar", "cleanser",
@@ -748,16 +1017,35 @@ def jenis_produk(nama):
     return "Lainnya"
 
 
-df_all["jenis"] = df_all["nama_produk"].map(jenis_produk)
+
+@st.cache_resource(show_spinner=False)
+def _data_utama(mtime):
+    """Data utama dibaca dan disiapkan sekali saja, lalu dipakai ulang di setiap
+    pergantian halaman tanpa disalin (lebih cepat). Jangan diubah di tempat."""
+    d = pd.read_csv(os.path.join(DATA_DIR, "data_bersih.csv"))
+    d["jenis"] = d["nama_produk"].map(jenis_produk)
+    return d
+
+
+_p_utama = os.path.join(DATA_DIR, "data_bersih.csv")
+df_all = _data_utama(os.path.getmtime(_p_utama)) if os.path.exists(_p_utama) \
+    else None
+if df_all is None:
+    st.error("File `data/data_bersih.csv` belum ada.")
+    st.stop()
+
 JENIS = sorted(df_all["jenis"].unique())
 
 if "page" not in st.session_state:
     st.session_state["page"] = PAGES[0]
 page = st.session_state["page"]
-st.markdown(CSS.replace("__ROW__", ROW_VAR[page]), unsafe_allow_html=True)
+# CSS sama persis di setiap halaman, jadi browser tidak perlu menggambar ulang
+st.markdown(CSS, unsafe_allow_html=True)
 
 
 def set_page(name):
+    if st.session_state.get("page") != name:
+        st.session_state["_masuk"] = True
     st.session_state["page"] = name
 
 
@@ -791,7 +1079,8 @@ def nav_button(label, key, active, icon):
 
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
-    lg = img_b64("logo_sociolla_putih.png")
+    lg = img_b64("logo_sociolla_putih_pink.png") or img_b64(
+        "logo_sociolla_putih.png")
     logo_html = (f'<img src="data:image/png;base64,{lg}" alt="sociolla">'
                  if lg else '<div class="wm">sociolla</div>')
     st.markdown(f'<div class="logo-wrap">{logo_html}</div>'
@@ -849,6 +1138,14 @@ if pilih_tipe:
 if pilih_jenis:
     df_t = df_t[df_t["jenis"].isin(pilih_jenis)]
 reset_n = st.session_state.get("reset_n", 0)
+
+
+def sertakan_pilihan(urut, semua, pilihan, n=8):
+    """Ambil n teratas dari `urut` (sudah urut turun), pastikan semua brand di
+    `pilihan` ikut (nilainya dari `semua`), lalu urutkan naik untuk grafik."""
+    pilih = [b for b in pilihan if b in semua.index][:n]
+    lain = [b for b in urut.index if b not in pilih][:n - len(pilih)]
+    return semua.reindex(pilih + lain).sort_values()
 
 
 def empty_state():
@@ -944,48 +1241,40 @@ def page_overview():
         kel_r = sorted(KELUHAN, key=lambda k_: -df["keluhan_" + k_.replace(
             " ", "_")].mean())[:2]
         insight(PAGES[0], "Siapa yang menulis ulasan, dan puaskah mereka?",
-                f"{fmt(p_yes, 0)}%", "ingin membeli lagi",
-                [("Yang kelihatan",
-                  f"Reviewer terbanyak berkulit {tipe_top.lower()}, dengan "
-                  f"keluhan {kel_r[0].lower()} dan {kel_r[1].lower()}. "
-                  f"Rating rata-ratanya {fmt(df['rating'].mean(), 2)} dari 5."),
-                 ("Kenapa begitu",
-                  "Orang yang menulis ulasan biasanya sudah cocok dengan "
-                  "produknya, jadi nilai tinggi muncul di hampir semua "
-                  "produk. Rating saja sulit memisahkan pembeli setia dari "
-                  "yang tidak."),
-                 ("Lalu apa",
-                  f"Yang menarik adalah {fmt(p_mb + p_no, 0)}% sisanya, yang "
-                  "ragu atau tidak mau beli lagi. Halaman berikutnya "
-                  "mencari tahu apa yang membedakan mereka.")],
-                "Kebanyakan pembeli puas, jadi pembedanya harus dicari di "
-                "kelompok kecil yang ragu.")
+                f"{fmt(p_yes, 0)}%", "reviewer ingin membeli lagi",
+                [("Mayoritas puas",
+                  f"Rating rata-rata {fmt(df['rating'].mean(), 2)} dari 5"),
+                 (f"Kulit {tipe_top.lower()} terbanyak",
+                  f"Keluhan utama: {kel_r[0].lower()} dan {kel_r[1].lower()}"),
+                 (f"{fmt(p_mb + p_no, 0)}% ragu atau tidak",
+                  "Kelompok kecil ini yang dicari tahu di halaman berikutnya")])
     with cr:
         k = st.columns(5, gap="small")
         kpi(k[0], "Ulasan", idn(n), "", "dari 11.401 data mentah", "chat", 0,
-            "Jumlah ulasan yang dipakai setelah pembersihan. Dari "
-            "<b>11.401</b> ulasan mentah, sisanya dibuang karena kosong, "
-            "ganda, atau tidak lengkap.")
+            "Ulasan bersih yang dipakai. Dari <b>11.401</b> ulasan mentah, "
+            "yang kosong, ganda, atau tidak lengkap dibuang.")
         kpi(k[1], "Produk", idn(df["nama_produk"].nunique()), "",
             f"{df['brand'].nunique()} brand", "box", 1,
-            "Produk skincare berbeda yang punya ulasan, dari "
-            f"<b>{df['brand'].nunique()}</b> brand. Filter di sidebar "
-            "mengubah angka ini.")
+            f"Produk berbeda dari <b>{df['brand'].nunique()}</b> brand. "
+            "Ikut berubah saat filter dipakai.")
         kpi(k[2], "Ingin beli lagi", fmt(p_yes, 0), "%",
             f"Maybe {fmt(p_mb, 0)}% · No {fmt(p_no, 0)}%", "heart", 2,
-            "Persentase ulasan yang menjawab <b>Yes</b> untuk niat beli "
-            "ulang. Ini variabel yang dicari penjelasnya di seluruh "
-            "dashboard.", pct=p_yes)
+            "Persen reviewer yang menjawab <b>Yes</b> akan membeli lagi. "
+            "Ini yang dicari penjelasnya.", pct=p_yes)
         kpi(k[3], "Rating rata-rata", fmt(df["rating"].mean(), 2), "/5",
             f"median {fmt(df['rating'].median(), 1)}", "star", 3,
-            "Rata-rata bintang dari reviewer. Nilainya tinggi di hampir "
-            "semua produk, jadi rating saja kurang bisa membedakan pembeli "
-            "setia.", pct=df["rating"].mean() / 5 * 100)
+            "Rata-rata bintang 1 sampai 5. Tinggi di hampir semua produk, "
+            "jadi kurang membedakan.", pct=df["rating"].mean() / 5 * 100)
         kpi(k[4], "Rekomendasi", fmt(p_rec, 0), "%",
             f"tidak: {fmt(100 - p_rec, 0)}%", "thumb", 4,
-            "Persentase reviewer yang merekomendasikan produknya ke orang "
-            "lain. Hasilnya sejalan dengan niat beli ulang.", pct=p_rec)
+            "Persen reviewer yang merekomendasikan produknya. Sejalan "
+            "dengan niat beli ulang.", pct=p_rec)
 
+        kel_bl = {k_: pct_yes(df.loc[df["keluhan_" + k_.replace(" ", "_")] == 1,
+                                       "beli_lagi"]) for k_ in KELUHAN}
+        kel_bl = {k_: v_ for k_, v_ in kel_bl.items() if v_ == v_}
+        gbr = df_t.groupby("brand")["beli_lagi"].agg([pct_yes, "size"])
+        gbr = gbr[gbr["size"] >= 30].sort_values("pct_yes", ascending=False)
         r1 = st.columns([1.3, 1, 1.15], gap="small")
         with r1[0]:
             with card("r"):
@@ -1009,18 +1298,26 @@ def page_overview():
             with card("r"):
                 card_head("Tipe kulit reviewer",
                           "Satu reviewer bisa punya lebih dari satu",
-                          ins=("Grafik ini menunjukkan siapa yang menulis ulasan. Makin besar irisannya, makin banyak reviewer dengan tipe kulit itu. Satu orang boleh punya lebih dari satu tipe kulit, jadi totalnya lebih besar dari jumlah ulasan.\n"
-                              f"Reviewer terbanyak berkulit {tipe_top.lower()}, sehingga temuan di dashboard ini paling mewakili pengalaman kelompok tersebut.\n"
-                              "Saran: tipe kulit dengan irisan kecil punya sedikit ulasan, jadi kesimpulannya kurang kuat. Klik tipe kulit di sidebar untuk melihat seluruh dashboard dari sudut pandang satu kelompok."))
+                          ins=[
+                    ("Cara baca", "Makin besar irisan, makin banyak reviewer dengan tipe kulit itu. Satu orang bisa punya lebih dari satu tipe."),
+                    ("Temuan", f"Reviewer terbanyak berkulit {tipe_top.lower()}, jadi hasil paling mewakili kelompok ini."),
+                    ("Saran", "Klik tipe kulit di sidebar untuk melihat dashboard dari sudut pandang satu kelompok.")])
                 donut(TIPE, [tsum[t] for t in TIPE], TIPE_COL,
                       center=f"<b>{idn(n)}</b><br>ulasan",
                       pull=[0.07 if t in pilih_tipe else 0 for t in TIPE])
         with r1[2]:
             with card("t"):
                 card_head("Keluhan kulit", "Dari 7 keluhan yang dicatat",
-                          ins=("Tiap batang adalah satu masalah kulit. Tampilan Disebut menunjukkan berapa persen ulasan yang membahas masalah itu. Tampilan Ingin beli lagi menunjukkan berapa persen reviewer dengan masalah itu yang mau membeli ulang produknya.\n"
-                              "Masalah yang paling sering disebut belum tentu yang paling membuat orang setia. Bandingkan dua tampilan itu.\n"
-                              "Saran: keluhan yang sering disebut dan punya persentase beli ulang tinggi adalah kategori yang layak didorong di rekomendasi dan promosi."))
+                          ins={
+                    "Disebut": [
+                        ("Cara baca", "Persen ulasan yang menyebut tiap keluhan kulit."),
+                        ("Temuan", f"{kel_r[0]} dan {kel_r[1].lower()} paling sering disebut, jadi ini kebutuhan terbesar reviewer."),
+                        ("Saran", "Jadikan keluhan teratas sebagai kategori utama di rekomendasi dan pencarian produk.")],
+                    "Ingin beli lagi": [
+                        ("Cara baca", "Dari reviewer yang punya keluhan itu, berapa persen yang ingin membeli lagi."),
+                        ("Temuan", (f"Tertinggi pada keluhan {max(kel_bl, key=kel_bl.get).lower()}, terendah pada {min(kel_bl, key=kel_bl.get).lower()}." if kel_bl else "Belum ada data untuk filter ini.")),
+                        ("Saran", "Keluhan dengan beli ulang terendah menandakan produk yang ada belum menjawab kebutuhan itu.")],
+                    }[tab_now("t_kel", ["Disebut", "Ingin beli lagi"])])
                 v = toggle(["Disebut", "Ingin beli lagi"], "t_kel")
                 rows = []
                 for k_ in KELUHAN:
@@ -1039,26 +1336,38 @@ def page_overview():
             with card("t"):
                 card_head("Brand paling banyak diulas",
                           "Klik batang untuk memfilter brand",
-                          ins=("Tiap batang adalah satu brand. Tampilan Jumlah ulasan menunjukkan berapa ulasan yang terkumpul dari brand itu. Tampilan Ingin beli lagi menunjukkan brand yang paling sering membuat pembelinya kembali (hanya brand dengan minimal 30 ulasan). Klik satu batang untuk memfilter seluruh dashboard ke brand itu, dan arahkan kursor untuk melihat jenis produk terkuatnya.\n"
-                              "Ulasan dikumpulkan sekitar 60 per produk, jadi brand dengan banyak ulasan umumnya hanya punya lebih banyak produk dalam data. Jumlah ulasan belum menunjukkan brand mana yang lebih laris. Persentase beli lagi lebih layak dipakai untuk membandingkan brand.\n"
-                              "Saran: bandingkan dua brand pada jenis produk yang sama dengan filter Jenis produk, lalu buka Peringkat produk untuk melihat produk mana yang paling sering dibeli ulang."))
+                          ins={
+                    "Jumlah ulasan": [
+                        ("Cara baca", "Jumlah ulasan per brand. Brand yang difilter selalu tampil dan berwarna pekat. Klik batang untuk memfilter."),
+                        ("Catatan", "Ulasan dikumpulkan sekitar 60 per produk, jadi angka ini lebih mencerminkan banyaknya produk, bukan seberapa laris brand."),
+                        ("Saran", "Untuk membandingkan brand, pakai tab Ingin beli lagi.")],
+                    "Ingin beli lagi": [
+                        ("Cara baca", "Persen reviewer yang ingin membeli lagi per brand (minimal 30 ulasan). Arahkan kursor untuk melihat jenis produk terkuatnya."),
+                        ("Temuan", (f"Tertinggi: {gbr.index[0]} ({gbr['pct_yes'].iloc[0]:.0f}%)." if len(gbr) else "Belum ada brand dengan 30 ulasan.")),
+                        ("Saran", "Bandingkan brand pada jenis produk yang sama lewat filter Jenis produk.")],
+                    }[tab_now("t_brand", ["Jumlah ulasan", "Ingin beli lagi"])])
 
                 v = toggle(["Jumlah ulasan", "Ingin beli lagi"], "t_brand")
                 if v == "Jumlah ulasan":
-                    br = df_t["brand"].value_counts().head(8).iloc[::-1]
-                    labs, vals = br.index.tolist(), br.values.tolist()
-                    txt = [idn(x) for x in vals]
+                    nilai = df_t["brand"].value_counts()
+                    calon = nilai
                 else:
                     g = df_t.groupby("brand")["beli_lagi"].agg(
                         [pct_yes, "size"])
-                    g = g[g["size"] >= 30].sort_values("pct_yes").tail(8)
-                    labs, vals = g.index.tolist(), g["pct_yes"].round(0).tolist()
-                    txt = [f"{x:.0f}%" for x in vals]
+                    nilai = g["pct_yes"].round(0)
+                    calon = nilai[g["size"] >= 30]
+                # brand yang difilter selalu ikut tampil, menggantikan
+                # brand peringkat terbawah kalau tidak masuk 8 besar
+                br = sertakan_pilihan(calon.sort_values(ascending=False),
+                                      nilai, pilih_brand)
+                labs, vals = br.index.tolist(), br.values.tolist()
+                txt = ([idn(x) for x in vals] if v == "Jumlah ulasan"
+                       else [f"{x:.0f}%" for x in vals])
                 pal = ramp(vals)
                 if pilih_brand:
                     pal = [c if b_ in pilih_brand else "#F2D3DA"
                            for b_, c in zip(labs, pal)]
-                ck = f"brand_{reset_n}_{v[:3]}"
+                ck = f"gh_brand_{reset_n}_{v[:3]}"
                 bj = (df_t.groupby(["brand", "jenis"])["beli_lagi"]
                       .agg([pct_yes, "size"]).reset_index())
                 bj = bj[bj["size"] >= 20].sort_values(
@@ -1072,18 +1381,20 @@ def page_overview():
         with r2[1]:
             with card("e"):
                 card_head("Niat beli ulang", "Ulasan yang menjawab Yes",
-                          ins=(f"Angka di tengah adalah persentase reviewer yang menjawab akan membeli lagi, yaitu {fmt(p_yes, 0)}% pada data yang sedang ditampilkan. Sisanya ragu atau tidak mau membeli lagi.\n"
-                              "Angka setinggi ini wajar, karena orang yang menulis ulasan biasanya sudah cocok dengan produknya. Kondisi seluruh pembeli kemungkinan lebih rendah.\n"
-                              "Saran: anggap angka ini sebagai batas atas loyalitas seluruh pelanggan. Kelompok yang ragu adalah peluang terbesar untuk ditingkatkan."))
+                          ins=[
+                    ("Cara baca", "Persen reviewer yang menjawab akan membeli lagi."),
+                    ("Temuan", f"{fmt(p_yes, 0)}% tergolong tinggi karena penulis ulasan umumnya sudah cocok dengan produknya."),
+                    ("Saran", "Anggap angka ini batas atas loyalitas. Kelompok yang ragu adalah peluang terbesar.")])
                 gauge(round(p_yes, 1))
                 result(f"Dari {idn(n)} ulasan, Maybe {fmt(p_mb, 0)}% dan "
                        f"No {fmt(p_no, 0)}%.")
         with r2[2]:
             with card("e"):
                 card_head("Sentimen ulasan", "Dari kata positif dan negatif",
-                          ins=("Setiap ulasan dibaca dari kata-katanya, lalu digolongkan sebagai positif, netral, atau negatif. Batang ini menunjukkan porsi tiap golongan.\n"
-                              "Kalau mayoritas positif, nada tulisan reviewer sejalan dengan rating tinggi yang mereka berikan.\n"
-                              "Saran: ulasan negatif yang jumlahnya kecil tetap berguna. Isinya biasanya menyebut penyebab ketidakpuasan yang bisa dibenahi brand."))
+                          ins=[
+                    ("Cara baca", "Tiap ulasan digolongkan positif, netral, atau negatif dari kata-katanya."),
+                    ("Temuan", "Mayoritas positif, sejalan dengan rating yang tinggi."),
+                    ("Saran", "Baca ulasan negatif untuk menemukan penyebab ketidakpuasan.")])
                 sm = (df["label_sentimen"].value_counts(normalize=True) * 100
                       ).reindex(["Positif", "Netral", "Negatif"]).fillna(0)
                 fig = go.Figure()
@@ -1114,44 +1425,48 @@ VAR_CMP = {"Rating": "rating", "Efektivitas": "sub_rating_efektivitas",
 
 def page_eda():
     header("Di Balik <i>Ulasan</i>",
-           "Dari data mentah sampai pola awal, lengkap dengan faktor yang "
-           "paling erat dengan beli ulang")
+           "Dari data mentah sampai pola awal, lengkap dengan hal yang "
+           "berkorelasi dengan beli ulang")
     if len(df) == 0:
         empty_state()
         return
     sel = load_csv("seleksi_peubah.csv")
-    tk = load_csv("top_kata.csv")
     rec_y = pct_yes(df.loc[df["rekomendasi"] == "Yes", "beli_lagi"])
     rec_n = pct_yes(df.loc[df["rekomendasi"] == "No", "beli_lagi"])
     ef = efek_hubungan(df)
-    eta_h = ef.loc[ef["Peubah"] == "Harga", "Kekuatan"].iloc[0]
+    r_h, r_rat = r_of(ef, "Harga"), r_of(ef, "Rating")
+    r_eff = r_of(ef, "Efektivitas")
     nsig = int(sel["signifikan"].sum()) if sel is not None else 7
     ntot = len(sel) if sel is not None else 9
     lama_y = pct_yes(df.loc[df["lama_penggunaan"] == "> 1 tahun", "beli_lagi"])
-    top2 = ef.sort_values("Kekuatan", ascending=False).head(2)
+    baru = (df["lama_penggunaan"] == "< 1 minggu").mean() * 100
+    gj_all = df.groupby("jenis")["beli_lagi"].agg([pct_yes, "size"]
+                                                  ).sort_values("pct_yes")
+    jarak = {}
+    for nm_, c_ in VAR_CMP.items():
+        mu_ = df.groupby("beli_lagi")[c_].mean()
+        jarak[nm_] = (float(mu_.get("Yes", np.nan)), float(mu_.get("No", np.nan)))
+    lebar = max(jarak, key=lambda k_: (jarak[k_][0] - jarak[k_][1])
+                if jarak[k_][1] == jarak[k_][1] else -9)
+    kw_pos = kata_sentimen(df[df["label_sentimen"] == "Positif"]["review_final"])
+    kw_neg = kata_sentimen(df[df["label_sentimen"] == "Negatif"]["review_final"])
+    th = tier_harga(df)
 
     cl, cr = st.columns([1.25, 3], gap="small")
     with cl:
         insight(PAGES[1], "Apa yang bikin orang beli lagi?",
-                f"{safe(rec_y)}% vs {safe(rec_n)}%",
-                "ingin beli lagi: yang merekomendasikan vs yang tidak",
-                [("Yang kelihatan",
-                  "Penulis yang merekomendasikan produk hampir selalu ingin "
-                  "beli lagi, sedangkan yang tidak merekomendasikan hampir "
-                  f"tidak. Pemakai di atas setahun mencapai {safe(lama_y)}%."),
-                 ("Apa itu eta (η)?",
-                  "Angka 0 sampai 1 yang menunjukkan seberapa kuat sebuah "
-                  "faktor membedakan orang yang mau dan tidak mau beli "
-                  "lagi. Dekat 0 berarti tidak ada kaitan. Harga hanya "
-                  f"{fmt(eta_h, 2)}: harga produk yang dibeli ulang dan "
-                  "yang tidak hampir sama."),
-                 ("Kenapa begitu",
-                  f"Rekomendasi dan rating (sekitar "
-                  f"{fmt(top2['Kekuatan'].min(), 1)}) paling erat karena "
-                  "sama-sama mencerminkan rasa puas. Uji ANOVA juga "
-                  "menunjukkan harga tidak berbeda nyata (p &gt; 0,05).")],
-                "Orang beli lagi kalau puas dan mau merekomendasikan. "
-                "Harga tidak menentukan.")
+                f"{safe(rec_y)}%",
+                f"reviewer yang merekomendasikan ingin beli lagi. Yang tidak "
+                f"merekomendasikan hanya {safe(rec_n)}%",
+                [("Yang puas dengan hasilnya, kembali membeli",
+                  "Reviewer yang menilai rating dan efektivitas tinggi paling "
+                  "sering berniat beli lagi"),
+                 ("Harga bukan pembeda",
+                  f"Produk murah {safe(th['Murah'])}%, sedang "
+                  f"{safe(th['Sedang'])}%, mahal {safe(th['Mahal'])}% ingin "
+                  "beli lagi"),
+                 ("Pemakai lama paling setia",
+                  f"Di atas setahun, {safe(lama_y)}% ingin beli lagi")])
     with cr:
         r1 = st.columns([1.15, 1.25, 1], gap="small")
         with r1[0]:
@@ -1175,20 +1490,31 @@ def page_eda():
                             unsafe_allow_html=True)
         with r1[1]:
             with card("r"):
-                card_head("Seberapa erat dengan beli ulang?", "Makin panjang, makin erat dengan beli lagi",
-                          ins=("Setiap batang adalah satu hal yang dinilai reviewer, misalnya rating atau tekstur. Makin panjang batangnya, makin erat hal itu dengan keputusan membeli lagi. Skalanya 0 (tidak ada kaitan) sampai 1 (sangat erat).\n"
-                              "Pada seluruh data, rekomendasi, rating, dan efektivitas paling erat (sekitar 0,55 sampai 0,59). Harga hanya 0,01, artinya harga hampir tidak membedakan orang yang mau beli lagi dari yang tidak.\n"
-                              "Metodenya: untuk penilaian bintang dan harga dipakai rasio korelasi (eta), untuk rekomendasi dan lama pakai dipakai Cramér's V. Keduanya berskala 0 sampai 1, tetapi tidak persis sebanding, jadi yang dibandingkan adalah urutannya, bukan selisih angkanya. Urutan yang sama muncul ketika dihitung ulang dengan dua metode lain (uji peringkat Kruskal-Wallis, dan Cramér's V dengan bintang sebagai kategori).\n"
-                              "Catatan: rekomendasi dan niat beli ulang adalah dua pertanyaan yang hampir sama, jadi eratnya wajar. Ini kaitan, bukan sebab-akibat. Beda dengan tab Peubah penting di Modelling, yang berasal dari model komputer.\n"
-                              "Saran: orang kembali karena produknya terasa berhasil di kulit mereka. Hasil produk lebih layak ditonjolkan daripada harga."))
+                card_head("Korelasi dengan niat beli ulang", "Korelasi Spearman r, dari 0 (tidak berkorelasi) sampai 1",
+                          ins=[
+                    ("Angka di batang", "Korelasi Spearman r, nilainya -1 sampai 1. Makin panjang batang, makin kuat korelasinya dengan niat beli ulang. Tanda minus berarti arahnya terbalik."),
+                    ("Cara hitung", "1) Beri kode niat beli ulang: No 0, Maybe 1, Yes 2. 2) Urutkan semua ulasan dan beri peringkat, untuk niat beli ulang dan untuk peubahnya (misal rating). 3) Hitung korelasi dari kedua peringkat itu. Hasilnya r."),
+                    ("Patokan", "Di bawah 0,1 hampir nol; 0,1 sampai 0,3 lemah; 0,3 sampai 0,5 sedang; 0,5 ke atas kuat."),
+                    ("Temuan", f"Rating ({fmt(r_rat, 2)}) dan efektivitas ({fmt(r_eff, 2)}) berkorelasi paling kuat. Harga hampir nol ({fmt(r_h, 2)})."),
+                    ("Ingat", "Korelasi hanya menunjukkan dua hal bergerak bersama, bukan bahwa yang satu menyebabkan yang lain.")])
                 chart_efek(df, size=13)
         with r1[2]:
             with card("t"):
                 card_head("Rekomendasi dan beli ulang",
                           "% niat beli lagi per kelompok",
-                          ins=("Tiga tampilan, dipilih lewat tombol. Rekomendasi membandingkan reviewer yang merekomendasikan produk dengan yang tidak, dengan warna yang menunjukkan niat beli ulang mereka. Jenis produk menunjukkan berapa persen reviewer yang mau membeli lagi untuk tiap jenis produk (angka dalam kurung adalah jumlah ulasan). Brand per jenis menunjukkan brand yang unggul di jenis tertentu, dan hanya memuat kombinasi dengan minimal 30 ulasan.\n"
-                              "Dari yang merekomendasikan, sekitar 88% ingin membeli lagi. Dari yang tidak, hanya sekitar 3%. Antar jenis produk, selisihnya kecil karena hampir semua reviewer puas, jadi perbandingan brand paling adil dilakukan di dalam satu jenis produk.\n"
-                              "Saran: dua brand yang bersaing sebaiknya dibandingkan pada jenis produk yang sama. Pakai filter Jenis produk di sidebar, lalu lihat brand mana yang unggul."))
+                          ins={
+                    "Rekomendasi": [
+                        ("Cara baca", "Tiap batang berjumlah 100%: porsi Yes, Maybe, dan No pada reviewer yang merekomendasikan produk dan yang tidak."),
+                        ("Temuan", f"Yang merekomendasikan, {safe(rec_y)}% ingin beli lagi. Yang tidak merekomendasikan, hanya {safe(rec_n)}%."),
+                        ("Catatan", "Rekomendasi dan niat beli ulang hampir mengukur hal yang sama, yaitu rasa puas.")],
+                    "Jenis produk": [
+                        ("Cara baca", "Persen reviewer yang ingin beli lagi per jenis produk. Arahkan kursor untuk melihat jumlah ulasan."),
+                        ("Temuan", (f"Tertinggi {gj_all.index[-1].lower()} ({gj_all['pct_yes'].iloc[-1]:.0f}%), terendah {gj_all.index[0].lower()} ({gj_all['pct_yes'].iloc[0]:.0f}%). Selisihnya kecil." if len(gj_all) else "Belum ada data.")),
+                        ("Saran", "Jenis produk bukan pembeda utama. Bandingkan brand di dalam satu jenis produk.")],
+                    "Brand per jenis": [
+                        ("Cara baca", "Kombinasi brand dan jenis produk dengan persen beli ulang tertinggi (minimal 30 ulasan)."),
+                        ("Saran", "Kombinasi teratas layak ditampilkan lebih dulu di kategori jenis produknya.")],
+                    }[tab_now("t_rek", ["Rekomendasi", "Jenis produk", "Brand per jenis"])])
                 v = toggle(["Rekomendasi", "Jenis produk", "Brand per jenis"],
                            "t_rek")
                 if v == "Rekomendasi":
@@ -1218,8 +1544,8 @@ def page_eda():
                     gj = df.groupby("jenis")["beli_lagi"].agg(
                         [pct_yes, "size"]).sort_values("pct_yes")
                     lolli(gj.index.tolist(), gj["pct_yes"].round(0).tolist(),
-                          text=[f"{a_:.0f}% ({idn(b_)})" for a_, b_ in
-                                zip(gj["pct_yes"], gj["size"])],
+                          text=[f"{a_:.0f}%" for a_ in gj["pct_yes"]],
+                          hover=[f"{idn(b_)} ulasan" for b_ in gj["size"]],
                           vmax=100, size=12)
                 else:
                     gb = df.groupby(["brand", "jenis"])["beli_lagi"].agg(
@@ -1236,9 +1562,16 @@ def page_eda():
         with r2[0]:
             with card("t"):
                 card_head("Lama pemakaian", "Makin lama, makin yakin?",
-                          ins=("Tiap titik atau batang adalah satu kelompok lama pemakaian, dari kurang dari seminggu sampai lebih dari setahun. Tampilan persen menunjukkan siapa yang mau membeli lagi, tampilan jumlah menunjukkan berapa banyak reviewernya.\n"
-                              "Pemakai lebih dari setahun hampir semuanya (sekitar 95%) ingin membeli lagi, tetapi kelompok ini kecil. Ulasan terbanyak datang dari pemakai kurang dari seminggu, jadi yang tercermin di data adalah kesan awal.\n"
-                              "Saran: pengalaman jangka panjang masih jarang dicatat. Mengajak pembeli menulis ulasan lagi setelah beberapa bulan akan melengkapi gambarannya."))
+                          ins={
+                    "% ingin beli lagi": [
+                        ("Cara baca", "Persen reviewer yang ingin beli lagi untuk tiap lama pemakaian."),
+                        ("Temuan", f"Pemakai di atas setahun {safe(lama_y)}% ingin beli lagi, tertinggi dari semua kelompok."),
+                        ("Catatan", "Kelompok di atas setahun kecil, jadi angkanya kurang stabil.")],
+                    "Jumlah ulasan": [
+                        ("Cara baca", "Banyaknya ulasan untuk tiap lama pemakaian."),
+                        ("Temuan", f"{fmt(baru, 0)}% ulasan ditulis pemakai di bawah seminggu, jadi data lebih banyak berisi kesan awal."),
+                        ("Saran", "Ajak pembeli menulis ulasan lagi setelah beberapa bulan.")],
+                    }[tab_now("t_lama", ["% ingin beli lagi", "Jumlah ulasan"])])
                 v = toggle(["% ingin beli lagi", "Jumlah ulasan"], "t_lama")
                 if v.startswith("%"):
                     g = df.groupby("lama_penggunaan")["beli_lagi"].apply(
@@ -1272,9 +1605,10 @@ def page_eda():
         with r2[1]:
             with card("t"):
                 card_head("Bandingkan skor tiap kelompok", "Rata-rata bintang (1-5) per kelompok",
-                          ins=("Skor di sini adalah bintang 1 sampai 5 yang diberikan reviewer. Pilih penilaiannya di tombol: rating keseluruhan, efektivitas, tekstur, kemasan, atau kualitas harga. Tiap titik adalah rata-rata bintang dari reviewer yang menjawab Yes (mau beli lagi), Maybe (ragu), atau No (tidak).\n"
-                              "Kalau jarak antar titik lebar, penilaian itu sangat membedakan pembeli setia dari yang tidak. Kalau titiknya berdekatan, penilaian itu hampir sama di semua kelompok.\n"
-                              "Saran: penilaian dengan jarak terlebar adalah yang paling menentukan, jadi layak dipantau dan ditingkatkan lebih dulu."))
+                          ins=(lambda v_: [
+                    ("Cara baca", f"Rata-rata bintang {v_.lower()} (1 sampai 5) dari reviewer yang menjawab Yes, Maybe, dan No."),
+                    ("Temuan", f"Kelompok Yes memberi {fmt(jarak[v_][0], 2)}, kelompok No {fmt(jarak[v_][1], 2)}: selisih {fmt(jarak[v_][0] - jarak[v_][1], 2)} bintang." if jarak[v_][1] == jarak[v_][1] else "Belum ada reviewer No pada filter ini."),
+                    ("Bandingkan", f"Selisih terlebar ada pada {lebar.lower()}. Penilaian dengan selisih lebar paling membedakan pembeli setia.")])(tab_now("t_cmp", list(VAR_CMP))))
                 v = toggle(list(VAR_CMP), "t_cmp")
                 mu = df.groupby("beli_lagi")[VAR_CMP[v]].mean()
                 orde = [x for x in ["No", "Maybe", "Yes"] if x in mu.index]
@@ -1297,307 +1631,486 @@ def page_eda():
                                  range=[min(vals) - 0.6, 5.25])
                 plot(fig)
         with r2[2]:
-            with card("r"):
+            with card("t"):
                 card_head("Kata yang sering muncul",
-                          "% ulasan yang memuatnya",
-                          ins=("Setiap kotak adalah satu kata yang sering dipakai reviewer. Makin besar kotaknya, makin banyak ulasan yang menyebut kata itu.\n"
-                              "Kata-kata ini menunjukkan hal yang paling ingin dibahas reviewer tentang produk skincare.\n"
-                              "Saran: kata yang sering muncul bisa dipakai sebagai bahan judul, deskripsi produk, dan filter pencarian yang sesuai dengan cara pelanggan berbicara."))
-                if tk is not None:
-                    t = tk.head(10)
-                    treemap(t["kata"].tolist(), t["persen_review"].tolist())
+                          "% ulasan bersentimen itu yang memuatnya",
+                          ins={
+                    "Sentimen positif": [
+                        ("Cara baca", "Persen ulasan positif yang memuat tiap kata. Kata umum seperti kulit dan pakai tidak dihitung."),
+                        ("Temuan", "Paling sering: " + ", ".join(kw_pos.index[:3]) + "." if len(kw_pos) else "Belum ada ulasan positif."),
+                        ("Saran", "Pakai kata-kata ini di deskripsi produk dan materi promosi.")],
+                    "Sentimen negatif": [
+                        ("Cara baca", "Persen ulasan negatif yang memuat tiap kata. Kata umum seperti kulit dan pakai tidak dihitung."),
+                        ("Temuan", "Paling sering: " + ", ".join(kw_neg.index[:3]) + "." if len(kw_neg) else "Belum ada ulasan negatif."),
+                        ("Saran", "Kata-kata ini menunjukkan keluhan yang perlu dibenahi brand.")],
+                    }[tab_now("t_kata", ["Sentimen positif", "Sentimen negatif"])])
+                v = toggle(["Sentimen positif", "Sentimen negatif"], "t_kata")
+                lab = "Positif" if v.endswith("positif") else "Negatif"
+                kw = kata_sentimen(df[df["label_sentimen"] == lab]["review_final"])
+                if len(kw):
+                    treemap(kw.index.tolist(), kw.round(1).tolist(),
+                            scale=None if lab == "Positif" else
+                            [[0, "#EFE8F6"], [0.5, "#C7B3E3"], [1, "#9C7FC9"]])
+                else:
+                    st.caption("Belum ada ulasan dengan sentimen ini.")
+
+
+KATA_UMUM = set("""kulit bikin pakai pake pakainya dipakai memakai wajah muka produk produknya
+udah sudah beli coba skin it pas langsung banget bgt aja juga yg dan ini itu kalau kalo
+jadi buat sih the and is my i to so of for this a tp tapi lebih masih sama nya gak ga
+nggak engga tidak ada sangat karena krn sampai sampe untuk utk dengan dgn di ke dari
+yang aku saya enak agak lagi emang memang bisa jd kayak kaya kek lumayan pakai,
+bener benar banget, abis habis hari setelah sebelum pas.""".replace(",", " ").replace(".", " ").split())
+SAMAKAN = {"lembab": "lembap", "lembut": "lembut"}
+
+
+@st.cache_data(show_spinner=False)
+def kata_sentimen(teks, n=10):
+    """Persen ulasan yang memuat tiap kata (satu kata dihitung sekali per
+    ulasan), setelah kata umum dibuang."""
+    hitung = {}
+    teks = teks.fillna("")
+    for t in teks:
+        for w in {SAMAKAN.get(x, x) for x in str(t).lower().split()}:
+            if len(w) > 2 and w not in KATA_UMUM:
+                hitung[w] = hitung.get(w, 0) + 1
+    if not len(teks):
+        return pd.Series(dtype=float)
+    return (pd.Series(hitung, dtype=float) / len(teks) * 100
+            ).sort_values(ascending=False).head(n)
+
+
+# ================================================================ model & faktor
+RF_FITUR = [("sub_rating_efektivitas", "Efektivitas"),
+            ("sub_rating_tekstur", "Tekstur"),
+            ("sub_rating_kualitas_harga", "Kualitas harga"),
+            ("sub_rating_kemasan", "Kemasan"),
+            ("lama_ord", "Lama pakai")]
+LAMA_LABEL = list(LAMA_ORD)
+
+
+@st.cache_resource(show_spinner=False)
+def latih_model():
+    """Random Forest standar, dilatih ulang di dashboard supaya bisa dicoba
+    langsung. Data dibagi 80% latih dan 20% uji (stratified, seed tetap)."""
+    try:
+        from sklearn.ensemble import RandomForestClassifier
+        from sklearn.model_selection import train_test_split
+    except Exception:
+        return None
+    d = df_all.copy()
+    d["lama_ord"] = d["lama_penggunaan"].map(LAMA_ORD)
+    cols = [c for c, _ in RF_FITUR]
+    d = d.dropna(subset=cols)
+    xtr, xte, ytr, yte = train_test_split(
+        d[cols], d["beli_lagi"], test_size=0.2, stratify=d["beli_lagi"],
+        random_state=42)
+    m = RandomForestClassifier(n_estimators=200, min_samples_leaf=5,
+                               random_state=42, n_jobs=-1).fit(xtr, ytr)
+    p = m.predict(xte)
+    rec = {k_: float(((p == k_) & (yte == k_)).sum() / max((yte == k_).sum(), 1))
+           for k_ in ["Yes", "Maybe", "No"]}
+    return dict(model=m, cols=cols, classes=list(m.classes_),
+                acc=float((p == yte).mean() * 100),
+                nir=float(yte.value_counts(normalize=True).max() * 100),
+                recall=rec,
+                n_tr=len(xtr), n_te=len(xte))
+
+
+@st.cache_resource(show_spinner=False)
+def analisis_faktor():
+    """Analisis faktor (rotasi varimax). Jumlah faktor dari aturan Kaiser
+    (eigenvalue di atas 1). Faktor dinamai dari peubah yang muatannya paling
+    besar. Harga diubah ke logaritma, niat beli ulang diberi kode No 0,
+    Maybe 1, Yes 2, rekomendasi 0 atau 1. Rating tidak dimasukkan karena hanya
+    rata-rata dari empat sub-rating."""
+    try:
+        from sklearn.decomposition import FactorAnalysis
+    except Exception:
+        return None
+    d = df_all
+    Z = pd.DataFrame({
+        "Efektivitas": d["sub_rating_efektivitas"],
+        "Tekstur": d["sub_rating_tekstur"],
+        "Kualitas harga": d["sub_rating_kualitas_harga"],
+        "Kemasan": d["sub_rating_kemasan"],
+        "Harga minimum": np.log(d["harga_min"]),
+        "Harga maksimum": np.log(d["harga_max"]),
+        "Rekomendasi": (d["rekomendasi"] == "Yes").astype(float),
+        "Niat beli ulang": d["beli_lagi"].map(BELI_ORD).astype(float)})
+    Zs = ((Z - Z.mean()) / Z.std()).values
+    n, p = Zs.shape
+    R = np.corrcoef(Zs.T)
+    eig = np.sort(np.linalg.eigvalsh(R))[::-1]
+    rinv = np.linalg.inv(R)
+    sd = np.sqrt(np.diag(rinv))
+    part = -rinv / np.outer(sd, sd)
+    np.fill_diagonal(part, 0)
+    r0 = R.copy()
+    np.fill_diagonal(r0, 0)
+    kmo = float((r0 ** 2).sum() / ((r0 ** 2).sum() + (part ** 2).sum()))
+    k = max(int((eig > 1).sum()), 1)
+    fa = FactorAnalysis(n_components=k, rotation="varimax",
+                        random_state=0).fit(Zs)
+    L = fa.components_.T.copy()
+    sc = fa.transform(Zs)
+    for j in range(k):
+        if L[:, j].sum() < 0:
+            L[:, j] *= -1
+            sc[:, j] *= -1
+    var = (L ** 2).sum(axis=0) / p * 100
+    urut = np.argsort(-var)
+    L, sc, var = L[:, urut], sc[:, urut], var[urut]
+    # penamaan: tiap peubah masuk ke faktor tempat muatannya paling besar
+    kolom = list(Z.columns)
+    anggota = {j: [kolom[i] for i in range(p)
+                   if int(np.argmax(np.abs(L[i]))) == j
+                   and abs(L[i, j]) >= 0.5] for j in range(k)}
+    harga = {"Harga minimum", "Harga maksimum"}
+    puas = {"Efektivitas", "Tekstur", "Kualitas harga", "Kemasan",
+            "Rekomendasi", "Niat beli ulang"}
+    nama = []
+    for j in range(k):
+        a = set(anggota[j])
+        if a and a <= harga:
+            nama.append("Level harga")
+        elif a and len(a & puas) >= len(a) / 2:
+            nama.append("Kepuasan produk")
+        else:
+            nama.append(f"Faktor {j + 1}")
+    label = [f"Faktor {j + 1}: {nm}" for j, nm in enumerate(nama)]
+    skor = pd.DataFrame(sc, columns=label)
+    skor["beli_lagi"] = d["beli_lagi"].values
+    return dict(eig=eig.tolist(), kmo=kmo, k=k, nama=nama, label=label,
+                var=var.tolist(), anggota=anggota,
+                muatan=pd.DataFrame(L, index=kolom, columns=label),
+                skor=skor)
+
+
+@st.cache_resource(show_spinner=False)
+def prediksi_semua(_rf):
+    """Peluang Yes, Maybe, No untuk setiap ulasan, dihitung sekali saja."""
+    x = df_all.assign(lama_ord=df_all["lama_penggunaan"].map(LAMA_ORD))[
+        _rf["cols"]]
+    ok = x.notna().all(axis=1)
+    pr = pd.DataFrame(_rf["model"].predict_proba(x[ok]),
+                      columns=_rf["classes"], index=x.index[ok])
+    out = df_all.loc[ok, ["brand", "nama_produk", "rating"]].join(pr)
+    return out
+
+
+def _bar_prediksi(yes, maybe, no):
+    """Batang 100% bertumpuk: Yes, Maybe, No (dalam persen)."""
+    seg = "".join(
+        f'<i style="width:{v:.2f}%;background:{c}" title="{k_} {v:.0f}%">'
+        f'{f"{v:.0f}%" if v >= 14 else ""}</i>'
+        for k_, v, c in [("Yes", yes, BELI_COLORS["Yes"]),
+                         ("Maybe", maybe, BELI_COLORS["Maybe"]),
+                         ("No", no, BELI_COLORS["No"])])
+    return f'<div class="sbar">{seg}</div>'
+
+
+SEMUA_BRAND = "Semua brand"
+TABEL_H = 210  # tinggi tabel prediksi (piksel); sisa kartu untuk isian
+
+
+def _isi_prediksi(rf):
+    """Brand (atau semua brand) dan produk (opsional). Ringkasan selalu di
+    atas; tabel di bawahnya bisa diurutkan dengan klik judul kolom (klik
+    sekali urut turun/naik, klik lagi untuk membalik)."""
+    hitung = df_all["brand"].value_counts()
+    brands = [SEMUA_BRAND] + sorted(hitung.index)
+    a, b = st.columns([1, 1.7], gap="small")
+    with a:
+        brand = st.selectbox("Brand", brands, index=0, key="demo_brand")
+    semua = brand == SEMUA_BRAND
+    sumber = df_all if semua else df_all[df_all["brand"] == brand]
+    prods = sorted(sumber["nama_produk"].unique())
+    with b:
+        kw = dict(index=None, placeholder="Semua produk",
+                  key=f"demo_prod_{brand}")
+        try:
+            produk = st.selectbox("Produk (opsional)", prods, **kw)
+        except TypeError:
+            produk = st.selectbox("Produk (opsional)",
+                                  ["Semua produk"] + prods, key=kw["key"])
+            produk = None if produk == "Semua produk" else produk
+    pa = prediksi_semua(rf)
+    d = pa if semua else pa[pa["brand"] == brand]
+    if len(d) == 0:
+        result("Belum ada ulasan lengkap untuk pilihan ini.")
+        return
+    g = d.groupby(["nama_produk", "brand"]).agg(
+        n=("rating", "size"), rating=("rating", "mean"),
+        Yes=("Yes", "mean"), Maybe=("Maybe", "mean"),
+        No=("No", "mean")).reset_index()
+    if produk:
+        g = g[g["nama_produk"] == produk]
+    jml = len(g)
+    g = g.sort_values("n", ascending=False).head(100)
+    # ringkasan: selalu di atas, tidak ikut diurutkan
+    y, m, n_ = (d["Yes"].mean() * 100, d["Maybe"].mean() * 100,
+                d["No"].mean() * 100)
+    judul = "Semua brand" if semua else esc(brand)
+    info = (f"100 dari {idn(jml)} produk" if jml > 100
+            else f"{idn(jml)} produk")
+    leg = "".join(f'<span><i style="background:{BELI_COLORS[k_]}"></i>{k_}'
+                  f'</span>' for k_ in ["Yes", "Maybe", "No"])
+    st.markdown(
+        f'<div class="psum"><div class="psum-t"><b>{judul}</b>'
+        f'<span>{idn(len(d))} ulasan · rating {fmt(d["rating"].mean(), 2)}'
+        f' · Maybe + No {fmt(m + n_, 1)}%</span></div>'
+        f'{_bar_prediksi(y, m, n_)}<div class="pleg">{leg}<em>{info} · '
+        f'klik judul kolom untuk mengurutkan</em></div></div>',
+        unsafe_allow_html=True)
+    tb = pd.DataFrame({
+        "Produk": g["nama_produk"].values,
+        "Brand": g["brand"].values,
+        "Ulasan": g["n"].values,
+        "Rating": g["rating"].round(2).values,
+        "Yes (%)": (g["Yes"] * 100).round(1).values})
+    # lebar kolom tetap supaya tabel tidak perlu digeser ke kanan-kiri
+    cfg = {}
+    try:
+        cc = st.column_config
+        for lebar in (("medium", "small", "small", "small", "small"),):
+            try:
+                cfg = {"Produk": cc.TextColumn("Produk", width=lebar[0]),
+                       "Brand": cc.TextColumn("Brand", width=lebar[1]),
+                       "Ulasan": cc.NumberColumn("Ulasan", format="%d",
+                                                 width=lebar[2]),
+                       "Rating": cc.NumberColumn("Rating", format="%.2f",
+                                                 width=lebar[3]),
+                       "Yes (%)": cc.ProgressColumn(
+                           "Peluang Yes", min_value=0, max_value=100,
+                           format="%.0f%%", width=lebar[4])}
+                break
+            except Exception:
+                continue
+    except Exception:
+        pass
+    for kw2 in ({"width": "stretch"}, {"use_container_width": True}, {}):
+        try:
+            st.dataframe(tb, hide_index=True, column_config=cfg,
+                         height=TABEL_H, **kw2)
+            break
+        except TypeError:
+            continue
+
+
+def kartu_prediksi(rf):
+    # fragment: mengganti brand atau produk hanya memuat ulang kartu ini,
+    # bukan seluruh halaman, jadi terasa lebih cepat
+    frag = getattr(st, "fragment", None)
+    (frag(_isi_prediksi) if frag else _isi_prediksi)(rf)
 
 
 # ================================================================ HALAMAN 3
 def page_model():
     header("Apa Kata <i>Modelnya</i>?",
-           "Klasifikasi, FAMD, association rules, dan clustering menjawab "
-           "pertanyaan yang sama")
+           "Coba prediksi beli lagi per produk, lalu lihat faktor "
+           "tersembunyi di balik penilaian")
     km, cmx, fim = load_klas()
-    ev, kp = load_csv("famd_eigen.csv"), load_csv("famd_peubah.csv")
-    rules, cl_ = load_csv("rules.csv"), load_csv("cluster.csv")
-    sil = load_csv("cluster_silhouette.csv")
+    rules = load_csv("rules.csv")
     ks = klas_summary(km, cmx)
     r4 = ks[ks["analisis"] == "Niat Pembelian Ulang"].iloc[0]
-    sil2 = float(sil.loc[sil["k"] == 2, "silhouette"].iloc[0])
+    rc0 = km[km["Analisis"] == "Niat Pembelian Ulang"].set_index(
+        "Kelas")["Recall"]
+    fa = analisis_faktor()
+    rf = latih_model()
+    if fa is not None:
+        nm_f = " dan ".join(n_.lower() for n_ in fa["nama"])
+        sebut = "; ".join(f"Faktor {j + 1} = <b>{n_}</b>"
+                          for j, n_ in enumerate(fa["nama"]))
+    else:
+        nm_f, sebut = "kepuasan produk dan level harga", ""
 
-    cl, cr = st.columns([1.25, 3], gap="small")
-    with cl:
-        rc0 = km[km["Analisis"] == "Niat Pembelian Ulang"].set_index(
-            "Kelas")["Recall"]
-        gc = cl_.groupby("cluster")["beli_lagi_rate"].mean() * 100
-        rc0 = km[km["Analisis"] == "Niat Pembelian Ulang"].set_index(
-            "Kelas")["Recall"]
-        gc = cl_.groupby("cluster")["beli_lagi_rate"].mean() * 100
-        insight(PAGES[2], "Apa kata keempat model?",
-                f"{fmt(r4['acc'], 0)}% vs {fmt(r4['nir'], 0)}%",
-                "akurasi model dibanding tebakan 'semua Yes'",
-                [("Yang kelihatan",
-                  "Klasifikasi cuma unggul tipis dari tebakan mayoritas "
-                  f"(Kappa {fmt(r4['kappa'], 2)}). Kelas No dikenali "
-                  f"{rc0['No'] * 100:.0f}% dan Maybe "
-                  f"{rc0['Maybe'] * 100:.0f}%."),
-                 ("Kenapa begitu",
-                  "Datanya timpang, sekitar 85% Yes, jadi model sulit belajar "
-                  "dari kelas yang kecil. Clustering membagi produk jadi dua "
-                  f"kelompok ({fmt(gc.max(), 0)}% vs {fmt(gc.min(), 0)}% "
-                  f"beli ulang), tapi silhouette hanya {fmt(sil2, 2)}, "
-                  "tergolong rendah. Kelompoknya belum terpisah jelas, jadi "
-                  "jangan dijadikan dasar segmentasi."),
-                 ("Lalu apa",
-                  "Semua model menunjuk ke kepuasan sebagai pembeda. Pakai "
-                  "hasilnya sebagai petunjuk arah, belum sebagai alat "
-                  "prediksi.")],
-                "Pola kepuasan konsisten di keempat model, tetapi data yang "
-                "timpang membatasi akurasinya.")
-    with cr:
-        m1 = st.columns(2, gap="small")
-        # ---------------- klasifikasi
-        with m1[0]:
-            with card("m"):
-                card_head("Supervised · Klasifikasi", "Komputer menebak siapa yang akan membeli lagi",
-                          ins=("Di sini komputer diminta menebak apakah seorang reviewer akan membeli lagi (Yes), ragu (Maybe), atau tidak (No), hanya dari isi ulasannya. Tab Akurasi menunjukkan seberapa sering tebakannya benar. Tab Peubah penting menunjukkan hal yang paling dipakai komputer untuk menebak. Tab Matriks menunjukkan tebakan yang tepat dan yang meleset.\n"
-                              "Akurasinya 86%, hanya sedikit di atas tebakan asal semua Yes yang sudah benar 85%. Penyebabnya, hampir semua reviewer menjawab Yes. Komputer jarang berhasil mengenali yang ragu atau tidak mau.\n"
-                              "Tab Peubah penting beda dengan grafik eta di halaman Di Balik Ulasan. Eta mengukur kaitan langsung di data. Peubah penting menunjukkan seberapa sering model memakai tiap hal saat menebak. Model juga banyak memakai brand dan harga untuk memilah produk, padahal kaitan langsungnya dengan niat beli lagi lemah. Jadi peringkat di tab ini menggambarkan cara kerja model, belum tentu hal yang memengaruhi pembeli.\n"
-                              "Saran: model ini belum cukup untuk memprediksi pelanggan yang akan pergi. Pakailah sebagai petunjuk arah, dan kumpulkan lebih banyak ulasan dari yang tidak puas."))
-                v = toggle(["Akurasi", "Peubah penting", "Matriks"], "t_klas")
-                if v == "Akurasi":
-                    nm = ks["analisis"].map(SHORT).tolist()
+    # kiri: prediksi (potret) | tengah: klasifikasi + analisis faktor |
+    # kanan: association rules + key insight
+    c1, c2, c3 = st.columns([1.6, 1, 1], gap="small")
+    with c1:
+        with card("p"):
+            card_head("Akankah Pembeli Kembali?",
+                      "Prediksi beli lagi per produk",
+                      ins=[
+                ("Cara pakai", "Pilih Semua brand atau satu brand, lalu produk kalau perlu. Klik judul kolom untuk mengurutkan, klik lagi untuk membalik urutan. Untuk semua brand, tabel memuat 100 produk dengan ulasan terbanyak."),
+                ("Cara baca", "Kotak pink di atas adalah ringkasan pilihanmu: batangnya menunjukkan porsi peluang Yes, Maybe, dan No. Di tabel, Peluang Yes adalah rata-rata peluang pembeli produk itu kembali membeli: makin kecil, makin perlu diperhatikan."),
+                ("Cara kerja", f"Random Forest 200 pohon membaca efektivitas, tekstur, kualitas harga, kemasan, dan lama pakai tiap ulasan, lalu peluangnya dirata-ratakan per produk. Akurasi uji {fmt(rf['acc'], 0)}% (tebakan 'semua Yes' {fmt(rf['nir'], 0)}%)." if rf else "Random Forest 200 pohon, dilatih 80% data dan diuji 20%.")])
+            if rf is None:
+                result("Prediksi butuh paket <b>scikit-learn</b>. "
+                       "Jalankan <code>pip install -r requirements.txt"
+                       "</code>.")
+            else:
+                kartu_prediksi(rf)
+    with c2:
+        with card("m"):
+            card_head("Akurasi Klasifikasi", "Seberapa sering tebakan model benar",
+                      ins={
+                "Matriks": [
+                    ("Cara baca", "Baris adalah jawaban asli reviewer, kolom adalah tebakan model Random Forest. Kotak diagonal berisi tebakan yang benar."),
+                    ("Temuan", f"Akurasi {fmt(r4['acc'], 0)}%, hanya sedikit di atas tebakan 'semua Yes' ({fmt(r4['nir'], 0)}%). Yes dikenali {rc0['Yes'] * 100:.0f}%, tetapi Maybe {rc0['Maybe'] * 100:.0f}% dan No {rc0['No'] * 100:.0f}%."),
+                    ("Kenapa", "Hampir semua reviewer menjawab Yes, jadi model jarang belajar mengenali yang ragu atau tidak mau.")],
+                "Peubah penting": [
+                    ("Cara baca", "Makin panjang batang, makin sering model memakai peubah itu untuk menebak."),
+                    ("Catatan", "Harga dan brand ikut tinggi karena nilainya sangat beragam, jadi sering dipakai model untuk memilah. Ini cara kerja model, belum tentu alasan pembeli kembali."),
+                    ("Saran", "Pakai model sebagai petunjuk arah, bukan alat prediksi.")],
+                }[tab_now("t_klas", ["Matriks", "Peubah penting"])])
+            v = toggle(["Matriks", "Peubah penting"], "t_klas")
+            if v == "Peubah penting":
+                f4 = fim[fim["Analisis"] == "Niat Pembelian Ulang"].copy()
+                f4["Nama"] = f4["Variabel"].map(PRETTY).fillna(f4["Variabel"])
+                f4 = f4.sort_values("Importance").tail(8)
+                lolli(f4["Nama"].tolist(), f4["Importance"].round(1).tolist(),
+                      text=[f"{a:.0f}" for a in f4["Importance"]], size=11)
+                top = f4.iloc[::-1]["Nama"].head(3).tolist()
+                result(f"Teratas: <b>{top[0]}</b>, <b>{top[1]}</b>, dan "
+                       f"<b>{top[2]}</b>.")
+            else:
+                k4 = cmx[cmx["Analisis"] == "Niat Pembelian Ulang"]
+                kls = ["No", "Maybe", "Yes"]
+                pv = k4.pivot_table(index="Aktual", columns="Prediksi",
+                                    values="Jumlah", aggfunc="sum",
+                                    fill_value=0).reindex(
+                    index=kls, columns=kls, fill_value=0)
+                norm = pv.div(pv.sum(axis=1).replace(0, 1), axis=0)
+                fig = go.Figure(go.Heatmap(
+                    z=norm.values, x=kls, y=kls, text=pv.values,
+                    texttemplate="%{text}", showscale=False,
+                    colorscale=[[0, BLUSH], [1, PRIMARY]], xgap=4, ygap=4,
+                    textfont=dict(size=12),
+                    hovertemplate="Aktual %{y}, prediksi %{x}: "
+                    "%{text}<extra></extra>"))
+                fig.update_yaxes(autorange="reversed", title="Aktual")
+                fig.update_xaxes(title="Prediksi")
+                plot(fig)
+                result(f"Akurasi <b>{fmt(r4['acc'], 0)}%</b> (semua Yes "
+                       f"{fmt(r4['nir'], 0)}%). Benar: Yes "
+                       f"{rc0['Yes'] * 100:.0f}%, Maybe "
+                       f"{rc0['Maybe'] * 100:.0f}%, No {rc0['No'] * 100:.0f}%.")
+        # ---------------- analisis faktor
+        with card("m"):
+            card_head("Analisis faktor", "Faktor tersembunyi di balik penilaian",
+                      ins={
+                "Berapa faktor": [
+                    ("Cara baca", "Tiap batang adalah eigenvalue satu calon faktor. Faktor di atas garis titik-titik (eigenvalue 1) dipertahankan."),
+                    ("Temuan", (f"{fa['k']} faktor dipertahankan dan bersama menjelaskan {fmt(sum(fa['var']), 0)}% keragaman. KMO {fmt(fa['kmo'], 2)}, jadi data layak dianalisis." if fa else "")),
+                    ("Hasil", sebut + ".")],
+                "Muatan": [
+                    ("Cara baca", "Muatan menunjukkan seberapa kuat tiap penilaian membentuk sebuah faktor. Makin dekat 1, makin kuat."),
+                    ("Hasil", "Efektivitas, tekstur, kualitas harga, kemasan, rekomendasi, dan niat beli ulang condong ke Faktor 1, jadi dinamai Kepuasan produk. Harga minimum dan maksimum condong ke Faktor 2, jadi dinamai Level harga."),
+                    ("Artinya", "Niat beli ulang ikut kepuasan, bukan harga.")],
+                "Skor ulasan": [
+                    ("Cara baca", "Tiap titik adalah satu ulasan. Mendatar: skor Faktor 1 (kepuasan). Tegak: skor Faktor 2 (level harga)."),
+                    ("Temuan", "Ulasan No berkumpul di kiri (kepuasan rendah). Naik turun menurut harga tidak memisahkan Yes, Maybe, dan No."),
+                    ("Saran", "Tingkatkan kepuasan. Harga tidak ikut menggerakkan niat beli ulang.")],
+                }[tab_now("t_fa", ["Berapa faktor", "Muatan", "Skor ulasan"])])
+            if fa is None:
+                result("Analisis faktor butuh paket <b>scikit-learn</b>.")
+            else:
+                v = toggle(["Berapa faktor", "Muatan", "Skor ulasan"],
+                           "t_fa")
+                if v == "Berapa faktor":
+                    ev = fa["eig"]
+                    x = [f"F{i + 1}" for i in range(len(ev))]
+                    fig = go.Figure(go.Bar(
+                        x=x, y=[round(e, 2) for e in ev],
+                        marker_color=[PRIMARY if e > 1 else GREY
+                                      for e in ev],
+                        text=[fmt(e, 1) for e in ev],
+                        textposition="outside", cliponaxis=False,
+                        hovertemplate="%{x}: eigenvalue %{y}"
+                        "<extra></extra>"))
+                    fig.add_hline(y=1, line_dash="dot", line_color=MUTED)
+                    fig.update_yaxes(visible=False,
+                                     range=[0, max(ev) * 1.25])
+                    plot(fig)
+                    result(f"<b>{fa['k']} faktor</b> punya eigenvalue di "
+                           f"atas 1: {sebut}. KMO {fmt(fa['kmo'], 2)}, "
+                           "data layak dianalisis.")
+                elif v == "Muatan":
+                    mu = fa["muatan"].copy()
+                    mu = mu.sort_values(mu.columns[0])
                     fig = go.Figure()
-                    fig.add_bar(name="Akurasi model", x=nm,
-                                y=ks["acc"].round(1).tolist(),
-                                marker_color=PRIMARY,
-                                text=[f"{a:.0f}%" for a in ks["acc"]],
-                                textposition="outside", cliponaxis=False)
-                    fig.add_bar(name="Tebakan mayoritas", x=nm,
-                                y=ks["nir"].round(1).tolist(),
-                                marker_color=GREY,
-                                text=[f"{a:.0f}%" for a in ks["nir"]],
-                                textposition="outside", cliponaxis=False)
-                    fig.update_layout(barmode="group")
-                    fig.update_yaxes(visible=False, range=[0, 125])
+                    for j, nm_ in enumerate(fa["label"]):
+                        fig.add_bar(
+                            name=nm_, y=mu.index, x=mu[nm_].round(2),
+                            orientation="h",
+                            marker_color=[PRIMARY, PLUM, TEAL][j % 3],
+                            hovertemplate="%{y}, " + nm_ +
+                            ": %{x}<extra></extra>")
+                    fig.update_layout(barmode="group", bargap=0.25)
+                    fig.update_yaxes(dtick=1, tickfont=dict(size=11,
+                                                            color=INK))
+                    fig.update_xaxes(range=[-0.25, 1.0], showgrid=True,
+                                     gridcolor=LINE, title="Muatan faktor")
                     plot(fig)
-                    result(f"Akurasi <b>{fmt(r4['acc'])}%</b>, tebakan mayoritas "
-                           f"<b>{fmt(r4['nir'])}%</b>. Selisihnya tipis.")
-                elif v == "Peubah penting":
-                    f4 = fim[fim["Analisis"] == "Niat Pembelian Ulang"].copy()
-                    f4["Nama"] = f4["Variabel"].map(PRETTY).fillna(
-                        f4["Variabel"])
-                    f4 = f4.sort_values("Importance").tail(8)
-                    lolli(f4["Nama"].tolist(),
-                          f4["Importance"].round(1).tolist(),
-                          text=[f"{a:.0f}" for a in f4["Importance"]],
-                          size=12)
-                    top = f4.iloc[::-1]["Nama"].head(3).tolist()
-                    result(f"Tiga peubah teratas: <b>{top[0]}</b>, "
-                           f"<b>{top[1]}</b>, dan <b>{top[2]}</b>.")
+                    result(sebut + ". Efektivitas sampai niat beli ulang "
+                           "condong ke faktor 1, harga ke faktor 2.")
                 else:
-                    k4 = cmx[cmx["Analisis"] == "Niat Pembelian Ulang"]
-                    kls = ["No", "Maybe", "Yes"]
-                    pv = k4.pivot_table(index="Aktual", columns="Prediksi",
-                                        values="Jumlah", aggfunc="sum",
-                                        fill_value=0).reindex(
-                        index=kls, columns=kls, fill_value=0)
-                    norm = pv.div(pv.sum(axis=1).replace(0, 1), axis=0)
-                    fig = go.Figure(go.Heatmap(
-                        z=norm.values, x=kls, y=kls, text=pv.values,
-                        texttemplate="%{text}", showscale=False,
-                        colorscale=[[0, BLUSH], [1, PRIMARY]], xgap=4, ygap=4,
-                        textfont=dict(size=13),
-                        hovertemplate="Aktual %{y}, prediksi %{x}: "
-                        "%{text}<extra></extra>"))
-                    fig.update_yaxes(autorange="reversed", title="Aktual")
-                    fig.update_xaxes(title="Prediksi")
-                    plot(fig)
-                    rc = km[km["Analisis"] == "Niat Pembelian Ulang"
-                            ].set_index("Kelas")["Recall"]
-                    result(f"Recall: Yes <b>{rc['Yes'] * 100:.0f}%</b>, "
-                           f"Maybe {rc['Maybe'] * 100:.0f}%, "
-                           f"No {rc['No'] * 100:.0f}%. Kelas yang kecil sulit "
-                           "ditebak.")
-        # ---------------- FAMD
-        with m1[1]:
-            with card("m"):
-                card_head("Unsupervised · FAMD", "Peta ulasan: yang mirip letaknya berdekatan",
-                          ins=("FAMD meringkas banyak informasi tentang satu ulasan (bintang, jawaban, lama pakai) menjadi dua sumbu supaya bisa digambar sebagai peta. Tiap titik di peta adalah satu ulasan, dan ulasan yang mirip letaknya berdekatan. Tab Ragam menunjukkan seberapa banyak informasi yang ditangkap tiap sumbu. Tab Peubah menunjukkan apa yang membentuk sumbu itu.\n"
-                              "Sumbu mendatar dibentuk oleh rating dan penilaian lain, jadi bisa dibaca sebagai tingkat kepuasan. Sumbu tegak didominasi niat beli ulang.\n"
-                              "Saran: kepuasan dan niat membeli lagi bergerak bersama. Meningkatkan kepuasan reviewer adalah jalan paling langsung untuk meningkatkan pembelian ulang."))
-                v = toggle(["Peta ulasan", "Ragam", "Peubah"], "t_famd")
-                d1 = float(ev["persen_ragam"].iloc[0])
-                if v == "Peta ulasan":
-                    pts = df if len(df) <= 2000 else df.sample(2000,
-                                                               random_state=1)
+                    sk = fa["skor"]
+                    sk = sk if len(sk) <= 900 else sk.sample(
+                        900, random_state=1)
                     fig = go.Figure()
                     for cls in ["Yes", "Maybe", "No"]:
-                        s = pts[pts["beli_lagi"] == cls]
+                        s_ = sk[sk["beli_lagi"] == cls]
                         fig.add_scatter(
-                            x=s["Dim1_jitter"], y=s["Dim2_jitter"],
+                            x=s_[fa["label"][0]], y=s_[fa["label"][1]],
                             mode="markers", name=cls,
                             marker=dict(size=5, opacity=0.55,
                                         color=BELI_COLORS[cls]),
                             hovertemplate=cls + "<extra></extra>")
-                    fig.update_xaxes(title="Dim1: kepuasan",
-                                     showgrid=True, gridcolor=LINE)
-                    fig.update_yaxes(title="Dim2: niat beli ulang",
-                                     showgrid=True, gridcolor=LINE)
-                    plot(fig)
-                    result(f"Dimensi 1 (kepuasan) menjelaskan <b>{fmt(d1)}%</b> "
-                           "ragam. Dimensi 2 dibentuk oleh niat beli ulang.")
-                elif v == "Ragam":
-                    e8 = ev.head(6)
-                    x = [f"Dim{int(i)}" for i in e8["dimensi"]]
-                    fig = go.Figure()
-                    fig.add_bar(name="% ragam", x=x,
-                                y=e8["persen_ragam"].round(1).tolist(),
-                                marker_color=PRIMARY)
-                    fig.add_scatter(name="Kumulatif", x=x,
-                                    y=e8["persen_ragam_kumulatif"].round(1)
-                                    .tolist(), mode="lines+markers",
-                                    line=dict(color=PRIMARY, width=2))
-                    fig.update_yaxes(title="% ragam", showgrid=True,
+                    fig.update_xaxes(title=fa["label"][0], showgrid=True,
+                                     gridcolor=LINE)
+                    fig.update_yaxes(title=fa["label"][1], showgrid=True,
                                      gridcolor=LINE)
                     plot(fig)
-                    c3 = float(ev["persen_ragam_kumulatif"].iloc[2])
-                    result(f"Tiga dimensi pertama menjelaskan <b>{fmt(c3, 0)}%"
-                           "</b> ragam. Setelah dimensi 1, tambahannya "
-                           "kecil.")
-                else:
-                    k2 = kp[(kp["peran"] == "Aktif") & (kp["dimensi"] <= 2)]
-                    pv = k2.pivot_table(index="peubah", columns="dimensi",
-                                        values="kontribusi_persen")
-                    pv = pv.fillna(0)
-                    pv["tot"] = pv[1] + pv[2]
-                    pv = pv.sort_values("tot").tail(8)
-                    nama = pv.index.str.replace("_", " ")
-                    fig = go.Figure()
-                    fig.add_bar(name="Dim1 (kepuasan)", y=nama,
-                                x=pv[1].round(1), orientation="h",
-                                marker_color=PRIMARY,
-                                hovertemplate="%{y}, Dim1: %{x}%<extra></extra>")
-                    fig.add_bar(name="Dim2 (niat beli)", y=nama,
-                                x=pv[2].round(1), orientation="h",
-                                marker_color=PLUM,
-                                hovertemplate="%{y}, Dim2: %{x}%<extra></extra>")
-                    fig.update_layout(barmode="stack", bargap=0.3)
-                    fig.update_yaxes(dtick=1, tickfont=dict(size=11, color=INK))
-                    fig.update_xaxes(title="", showgrid=True, gridcolor=LINE,
-                                     ticksuffix="%")
-                    plot(fig)
-                    result("Panjang batang = sumbangan peubah ke dimensi 1 (pink) dan "
-                           "dimensi 2 (ungu). <b>Rating</b> dan sub-rating membentuk dimensi 1.")
-        m2 = st.columns(2, gap="small")
+                    result("Ulasan No bergeser ke kiri (kepuasan rendah), "
+                           "sedangkan naik turun menurut harga tidak "
+                           "membedakan Yes, Maybe, dan No.")
+    with c3:
         # ---------------- association
-        with m2[0]:
-            with card("m"):
-                card_head("Unsupervised · Association rules", "Pola yang sering muncul bersamaan",
-                          ins=("Analisis ini mencari hal-hal yang sering muncul bersamaan dalam satu ulasan, misalnya dua kata yang selalu dipakai berpasangan. Angka di ujung batang (lift) menunjukkan seberapa kuat pasangan itu. Angka 1 berarti kebetulan, makin besar makin kuat. Tab di atas memilih jenis pola yang dilihat: kata, pemicu ketidakpuasan, atau tier harga.\n"
-                              "Pasangan dengan angka besar menunjukkan hal yang hampir selalu dibahas bersamaan oleh reviewer.\n"
-                              "Saran: pasangan kata ini bisa dipakai untuk memahami topik yang saling terkait, misalnya sebagai dasar bundling produk atau konten edukasi."))
-                AN = {"Kata bersamaan": "A_kata_bersamaan",
-                      "Pemicu tidak puas": "C_pemicu_ketidakpuasan",
-                      "Tier harga": "D_tier_harga"}
-                v = toggle(list(AN), "t_assoc")
-                r = rules[rules["analisis"] == AN[v]].sort_values(
-                    "lift", ascending=False).head(5)
-                sep = " → " if v != "Kata bersamaan" else " + "
-                t = r.iloc[::-1]
-                cc = PLUM if v != "Kata bersamaan" else PRIMARY
-                lolli((t["lhs_label"].astype(str) + sep
-                       + t["rhs_label"].astype(str)).tolist(),
-                      t["lift"].round(1).tolist(), colors=[cc] * len(t),
-                      text=[fmt(x, 1) for x in t["lift"]], size=13)
-                t0 = r.iloc[0]
-                result(f"Terkuat: <b>{esc(t0['lhs_label'])}</b> dan "
-                       f"<b>{esc(t0['rhs_label'])}</b> (lift {fmt(t0['lift'])}"
-                       "). Lift di atas 1 berarti muncul bersama lebih "
-                       "sering dari kebetulan.")
-        # ---------------- clustering
-        with m2[1]:
-            with card("m"):
-                card_head("Unsupervised · Clustering", "Produk yang mirip dikelompokkan",
-                          ins=("Clustering mengelompokkan produk yang punya skor mirip. Tiap titik adalah satu produk, dan klik titiknya untuk melihat nama produknya. Warna menunjukkan kelompoknya.\n"
-                              "Hasilnya lemah. Ukuran kualitas pengelompokan (silhouette) hanya 0,23. Menurut patokan umum, nilai di bawah 0,25 berarti hampir tidak ada struktur kelompok. Itu masuk akal, karena hampir semua produk berbintang 4,7 sampai 4,9, sehingga sedikit perbedaan yang bisa dipakai untuk memisahkan mereka. Kelompok pertama memang punya beli ulang lebih tinggi (sekitar 89% dibanding 78%), tetapi batas antar kelompoknya kabur.\n"
-                              "Saran: jangan jadikan kelompok ini dasar keputusan bisnis. Pakai sebagai petunjuk awal untuk menemukan produk yang perlu ditinjau, dan sebut jelas sebagai hasil yang lemah."))
-                v = toggle(["Peta produk", "Profil", "Silhouette"], "t_clu")
-                cl_["klaster"] = "Klaster " + cl_["cluster"].astype(str)
-                g = cl_.groupby("klaster").agg(
-                    n=("nama_produk", "size"), bl=("beli_lagi_rate", "mean"),
-                    rt=("rating_rata", "mean"), hg=("harga_tengah", "mean"))
-                hi, lo = g["bl"].idxmax(), g["bl"].idxmin()
-                warna = {hi: PRIMARY, lo: PLUM}
-                if v == "Peta produk":
-                    fig = go.Figure()
-                    for kl in [hi, lo]:
-                        s = cl_[cl_["klaster"] == kl]
-                        fig.add_scatter(
-                            x=s["rating_rata"], y=s["beli_lagi_rate"] * 100,
-                            mode="markers", name=f"{kl} ({len(s)})",
-                            marker=dict(size=8, opacity=0.75,
-                                        color=warna[kl]),
-                            text=s["nama_produk"],
-                            hovertemplate="%{text}<br>rating %{x:.2f}, beli "
-                            "lagi %{y:.0f}%<extra></extra>")
-                    fig.update_xaxes(title="Rating rata-rata produk",
-                                     showgrid=True, gridcolor=LINE)
-                    fig.update_yaxes(title="% beli lagi", showgrid=True,
-                                     gridcolor=LINE)
-                    ev = plot(fig, key=f"clu_map_{reset_n}", select="rerun")
-                    pts = sel_points(ev)
-                    shown = None
-                    if pts:
-                        try:
-                            kl = [hi, lo][int(pts[0]["curve_number"])]
-                            srow = cl_[cl_["klaster"] == kl].reset_index(
-                                drop=True).iloc[int(pts[0]["point_index"])]
-                            shown = (f"<b>{esc(srow['nama_produk'])}</b>: "
-                                     f"rating {fmt(srow['rating_rata'], 2)}, "
-                                     f"beli ulang "
-                                     f"{fmt(srow['beli_lagi_rate'] * 100, 0)}% "
-                                     f"({kl}).")
-                        except Exception:
-                            shown = None
-                    result(shown or
-                           f"Dua kelompok produk: beli ulang <b>"
-                           f"{fmt(g.loc[hi, 'bl'] * 100, 0)}%</b> ({hi}) dan "
-                           f"<b>{fmt(g.loc[lo, 'bl'] * 100, 0)}%</b> ({lo}). "
-                           "Klik satu titik untuk melihat produknya.")
-                elif v == "Profil":
-                    mets = [("rating_rata", "Rating"),
-                            ("efektivitas", "Efektivitas"),
-                            ("kemasan", "Kemasan"),
-                            ("tekstur", "Tekstur"),
-                            ("kualitas_harga", "Kualitas harga")]
-                    fig = go.Figure()
-                    for kl in [hi, lo]:
-                        s = cl_[cl_["klaster"] == kl]
-                        fig.add_bar(name=kl, x=[m[1] for m in mets],
-                                    y=[s[m[0]].mean() for m in mets],
-                                    marker_color=warna[kl],
-                                    text=[fmt(s[m[0]].mean(), 2)
-                                          for m in mets],
-                                    textposition="outside",
-                                    cliponaxis=False)
-                    fig.update_layout(barmode="group")
-                    fig.update_yaxes(visible=False, range=[4.5, 5.0])
-                    plot(fig)
-                    result("Klaster yang lebih puas unggul di semua sub-rating. "
-                           f"Harga tengahnya {fmt(g.loc[hi, 'hg'] / 1000, 0)} "
-                           f"rb dan {fmt(g.loc[lo, 'hg'] / 1000, 0)} rb.")
-                else:
-                    sx = sil["k"].astype(str).tolist()
-                    fig = go.Figure(go.Bar(
-                        x=sx, y=sil["silhouette"].tolist(),
-                        marker_color=[PRIMARY if k_ == 2 else GREY
-                                      for k_ in sil["k"]],
-                        text=[f"{a:.3f}" for a in sil["silhouette"]],
-                        textposition="outside", cliponaxis=False))
-                    fig.update_xaxes(title="Jumlah klaster (k)")
-                    fig.update_yaxes(visible=False,
-                                     range=[0, sil["silhouette"].max() * 1.3])
-                    plot(fig)
-                    result(f"k=2 paling baik, silhouette <b>{fmt(sil2, 3)}</b>. "
-                           "Di bawah 0,25 berarti hampir tidak ada struktur "
-                           "kelompok, jadi anggap ini hasil awal yang lemah.")
+        with card("m"):
+            card_head("Association rules", "Pola yang sering muncul bersamaan",
+                      ins={
+                "Kata bersamaan": [
+                    ("Cara baca", "Pasangan kata yang sering muncul dalam satu ulasan. Lift 1 berarti kebetulan, makin besar makin kuat."),
+                    ("Saran", "Pasangan terkuat cocok sebagai bahan konten edukasi atau ide bundling produk.")],
+                "Pemicu tidak puas": [
+                    ("Cara baca", "Hal di kiri panah sering diikuti ketidakpuasan di kanan panah. Lift makin besar, makin kuat polanya."),
+                    ("Saran", "Pemicu teratas adalah keluhan yang paling perlu dibenahi brand.")],
+                "Tier harga": [
+                    ("Cara baca", "Kata yang khas untuk tiap tingkat harga. Lift makin besar, makin khas kata itu untuk tingkat harganya."),
+                    ("Saran", "Pakai kata khas ini untuk menyesuaikan pesan promosi dengan segmen harga.")],
+                }[tab_now("t_assoc", ["Kata bersamaan", "Pemicu tidak puas", "Tier harga"])])
+            AN = {"Kata bersamaan": "A_kata_bersamaan",
+                  "Pemicu tidak puas": "C_pemicu_ketidakpuasan",
+                  "Tier harga": "D_tier_harga"}
+            v = toggle(list(AN), "t_assoc")
+            r = rules[rules["analisis"] == AN[v]].sort_values(
+                "lift", ascending=False).head(5)
+            sep = " → " if v != "Kata bersamaan" else " + "
+            t = r.iloc[::-1]
+            cc = PLUM if v != "Kata bersamaan" else PRIMARY
+            lolli((t["lhs_label"].astype(str) + sep
+                   + t["rhs_label"].astype(str)).tolist(),
+                  t["lift"].round(1).tolist(), colors=[cc] * len(t),
+                  text=[fmt(x, 1) for x in t["lift"]], size=13)
+            t0 = r.iloc[0]
+            result(f"Terkuat: <b>{esc(t0['lhs_label'])}</b> dan "
+                   f"<b>{esc(t0['rhs_label'])}</b> (lift {fmt(t0['lift'])}"
+                   "). Lift di atas 1 berarti muncul bersama lebih "
+                   "sering dari kebetulan.")
+        insight(PAGES[2], "Apa kata model?",
+                f"{fmt(r4['acc'], 0)}% vs {fmt(r4['nir'], 0)}%",
+                "akurasi model dibanding tebakan 'semua Yes'",
+                [("Hanya unggul tipis",
+                  f"Selisih {fmt(r4['acc'] - r4['nir'], 1)} poin dari tebakan "
+                  "'semua Yes'"),
+                 ("Kelas kecil sulit ditebak",
+                  f"No dikenali {rc0['No'] * 100:.0f}%, Maybe "
+                  f"{rc0['Maybe'] * 100:.0f}%"),
+                 (f"Ada {fa['k'] if fa else 2} faktor tersembunyi",
+                  f"{nm_f.capitalize()}. Niat beli ulang ikut kepuasan")], half=True)
 
 
 # ================================================================ HALAMAN 4
@@ -1610,34 +2123,37 @@ def page_insight():
     lama_y = pct_yes(d.loc[d["lama_penggunaan"] == "> 1 tahun", "beli_lagi"])
     baru = (d["lama_penggunaan"] == "< 1 minggu").mean() * 100
     ef = efek_hubungan(d)
-    eta_h = ef.loc[ef["Peubah"] == "Harga", "Kekuatan"].iloc[0]
-    eta_r = ef.loc[ef["Peubah"] == "Rating", "Kekuatan"].iloc[0]
-    km, cmx, _ = load_klas()
+    r_h, r_rat = r_of(ef, "Harga"), r_of(ef, "Rating")
+    r_eff = r_of(ef, "Efektivitas")
+    km, cmx, fim = load_klas()
     r4 = klas_summary(km, cmx).query("analisis == 'Niat Pembelian Ulang'"
                                      ).iloc[0]
-    cl_ = load_csv("cluster.csv")
-    g = cl_.groupby("cluster")["beli_lagi_rate"].mean() * 100
-    sil2 = float(load_csv("cluster_silhouette.csv").query("k == 2"
-                 )["silhouette"].iloc[0])
+    th = tier_harga(d)
+    f4 = fim[fim["Analisis"] == "Niat Pembelian Ulang"].copy()
+    f4["Nama"] = f4["Variabel"].map(PRETTY).fillna(f4["Variabel"])
+    f4 = f4.sort_values("Importance")
+    puas_top = [n_ for n_ in f4["Nama"][::-1]
+                if n_ not in ("Brand", "Harga min", "Harga maks",
+                              "Tipe kulit")][:2]
+    # brand untuk Sociolla: % beli ulang dari brand dengan minimal 100 ulasan
+    gb = d.groupby("brand")["beli_lagi"].agg([pct_yes, "size"])
+    gb = gb[gb["size"] >= 100].sort_values("pct_yes", ascending=False)
+    unggul = gb.head(3)
+    pantau = gb[gb["size"] >= 300].tail(2)
 
     cl, cr = st.columns([1.25, 3], gap="small")
     with cl:
         insight(PAGES[3], "Kenapa orang beli lagi?", "Rasa puas",
-                "pendorong utama beli ulang",
-                [("Yang kelihatan",
-                  f"Pembeli setia adalah yang merekomendasikan produk "
-                  f"({fmt(rec_y, 0)}% ingin beli lagi) dan sudah lama "
-                  f"memakainya ({fmt(lama_y, 0)}% setelah setahun). Harga "
-                  f"nyaris tidak berperan (η {fmt(eta_h, 2)})."),
-                 ("Kenapa begitu",
-                  "Rekomendasi dan rating mengukur rasa puas, sedangkan lama "
-                  "pakai menandakan produknya cocok di kulit. Harga tidak "
-                  "membedakan, jadi produk murah belum tentu dibeli ulang."),
-                 ("Lalu apa",
-                  "Brand bisa fokus ke efektivitas dan tekstur, serta "
-                  "mengajak pembeli merekomendasikan. Sociolla bisa "
-                  "menampilkan ulasan yang sesuai tipe kulit pembaca.")],
-                "Kalau ingin orang beli lagi, buat mereka puas dulu.")
+                "yang paling sejalan dengan niat beli ulang",
+                [("Yang merekomendasikan, kembali membeli",
+                  f"{fmt(rec_y, 0)}% dari mereka ingin beli lagi, sementara "
+                  f"yang tidak merekomendasikan hanya {fmt(rec_n, 0)}%"),
+                 ("Hasil produk paling diperhatikan",
+                  "Efektivitas dan rating paling banyak dipakai model untuk "
+                  "menebak siapa yang kembali"),
+                 ("Harga bukan pembeda",
+                  f"Murah {fmt(th['Murah'], 0)}%, sedang {fmt(th['Sedang'], 0)}%, "
+                  f"mahal {fmt(th['Mahal'], 0)}% ingin beli lagi")])
     with cr:
         s = st.columns(3, gap="small")
         stat_card(s[0], "Rekomendasi",
@@ -1648,52 +2164,63 @@ def page_insight():
         stat_card(s[1], "Lama pakai", f"{fmt(lama_y, 0)}%",
                   "pemakai di atas setahun ingin beli lagi",
                   ring(lama_y, f"{lama_y:.0f}%"))
-        stat_card(s[2], "Harga", f"η {fmt(eta_h, 2)}",
-                  "kaitan harga dengan beli ulang, hampir nol",
-                  minibars([("Harga", eta_h / 0.6, GREY, fmt(eta_h, 2)),
-                            ("Rating", eta_r / 0.6, PRIMARY, fmt(eta_r, 2))]))
+        stat_card(s[2], "Harga", "Sama saja",
+                  "% ingin beli lagi per tingkat harga",
+                  minibars([(k_, th[k_] / 100, PRIMARY if k_ == "Murah"
+                             else PINK2 if k_ == "Sedang" else PLUM,
+                             f"{th[k_]:.0f}%") for k_ in th]))
         mid = st.columns([1.15, 1], gap="small")
         with mid[0]:
             with card("q"):
                 card_head("Faktor penentu beli ulang",
-                          "η: 0 = tidak ada kaitan, 1 = sangat kuat",
-                          ins=("Grafik ini merangkum hal yang paling erat dengan keputusan membeli lagi. Makin panjang batang, makin erat kaitannya (skala 0 sampai 1).\n"
-                              "Penilaian kepuasan, yaitu rekomendasi, rating, dan efektivitas, paling dekat dengan niat membeli lagi. Harga dan lama pakai hampir tidak berkaitan di data ini.\n"
-                              "Saran: belum ada bukti bahwa produk murah atau mahal lebih sering dibeli ulang. Fokus pada hasil produk lebih sesuai dengan data."))
-                chart_efek(d, size=10)
+                          "Peubah penting dari model klasifikasi (Random Forest)",
+                          ins=[
+                    ("Cara baca", "Makin panjang batang, makin sering model memakai peubah itu untuk menebak apakah pembeli kembali. Diambil dari model klasifikasi di halaman Modelling."),
+                    ("Temuan", f"{puas_top[0]} dan {puas_top[1].lower()} paling dipakai model."),
+                    ("Catatan", f"Harga dan brand ikut tinggi karena nilainya sangat beragam, sehingga sering dipakai model untuk memilah. Persen beli ulang produk murah, sedang, dan mahal hampir sama ({th['Murah']:.0f}%, {th['Sedang']:.0f}%, {th['Mahal']:.0f}%)."),
+                    ("Saran", "Fokus pada hasil produk, bukan harga.")])
+                lolli(f4["Nama"].tolist(), f4["Importance"].round(1).tolist(),
+                      text=[f"{a:.0f}" for a in f4["Importance"]],
+                      colors=[PRIMARY] * len(f4), size=10)
         with mid[1]:
             with card("q"):
                 card_head("Kesimpulan", "Menjawab tujuan proyek")
                 st.markdown(
                     '<ul class="bl">'
-                    '<li>Beli ulang didorong rekomendasi, rating, dan lama '
-                    'pakai. Harga tidak ikut menentukan.</li>'
-                    f'<li>Produk terbagi dua menurut kepuasan: beli ulang '
-                    f'{fmt(g.max(), 0)}% dan {fmt(g.min(), 0)}%.</li>'
+                    '<li>Beli ulang didorong rasa puas: rekomendasi, rating, '
+                    'dan efektivitas. Harga tidak ikut menentukan.</li>'
+                    '<li>Analisis faktor menemukan dua faktor, kepuasan dan '
+                    'level harga. Niat beli ulang ikut kepuasan.</li>'
                     f'<li>Model hanya unggul tipis dari tebakan mayoritas '
                     f'({fmt(r4["acc"], 0)}% vs {fmt(r4["nir"], 0)}%).</li>'
                     '</ul>', unsafe_allow_html=True)
         bot = st.columns(3, gap="small")
         with bot[0]:
             with card("q"):
-                card_head("Saran untuk brand", "Bisa langsung dikerjakan")
+                card_head("Saran untuk brand", "Apa yang membuat pembeli kembali")
                 st.markdown(
                     '<ul class="bl">'
-                    '<li>Ajak pelanggan menulis ulasan dan '
-                    'merekomendasikan.</li>'
-                    '<li>Perbaiki efektivitas dan tekstur.</li>'
-                    '<li>Tinjau produk di klaster beli ulang rendah.</li>'
+                    '<li><b>Hasil produk</b> paling menentukan: perbaiki '
+                    'formula yang dinilai kurang efektif.</li>'
+                    '<li>Jaga <b>tekstur</b> dan mutu sepadan harga, bukan '
+                    'sekadar diskon.</li>'
+                    f'<li><b>{fmt(rec_y, 0)}%</b> yang merekomendasikan '
+                    'kembali membeli: dorong ulasan.</li>'
                     '</ul>', unsafe_allow_html=True)
         with bot[1]:
             with card("q"):
-                card_head("Saran untuk Sociolla", "Untuk pembaca ulasan")
+                card_head("Saran untuk Sociolla", "Brand yang ditampilkan lebih dulu")
+                top3 = ", ".join(f"<b>{esc(b_)}</b> ({r_:.0f}%)"
+                                 for b_, r_ in unggul["pct_yes"].items())
+                pt = " dan ".join(f"<b>{esc(b_)}</b>" for b_ in pantau.index)
                 st.markdown(
                     '<ul class="bl">'
-                    '<li>Tampilkan ulasan yang sesuai tipe kulit '
-                    'pembaca.</li>'
-                    '<li>Pantau keluhan lewat kata kunci ulasan.</li>'
-                    '<li>Ajak pengguna menulis lagi setelah lama '
-                    'memakai.</li></ul>', unsafe_allow_html=True)
+                    f'<li>Tampilkan dulu {top3}: beli ulang tertinggi.</li>'
+                    '<li>Urutkan brand menurut % beli ulang, bukan jumlah '
+                    'ulasan.</li>'
+                    f'<li>Pantau {pt}: ulasan banyak, beli ulang lebih '
+                    'rendah.</li></ul>',
+                    unsafe_allow_html=True)
         with bot[2]:
             with card("q"):
                 card_head("Hal yang perlu diingat", "Supaya hasil dibaca "
@@ -1703,10 +2230,32 @@ def page_insight():
                     f'<li>{fmt(baru, 0)}% ulasan berasal dari pemakai di '
                     'bawah seminggu.</li>'
                     '<li>Yes sekitar 85%, jadi datanya timpang.</li>'
-                    f'<li>Silhouette {fmt(sil2, 2)} tergolong lemah; '
-                    'sentimen masih sederhana; hanya satu platform.</li></ul>',
+                    '<li>Sentimen masih sederhana dan datanya hanya dari '
+                    'satu platform.</li></ul>',
                     unsafe_allow_html=True)
 
 
-{PAGES[0]: page_overview, PAGES[1]: page_eda, PAGES[2]: page_model,
- PAGES[3]: page_insight}[page]()
+# Tiap halaman dibungkus wadah dengan key sendiri. Saat halaman berganti, wadah
+# lama diganti utuh oleh wadah baru, lalu animasi masuk (CSS pageIn) berjalan.
+_ix = PAGES.index(page)
+# animasi masuk penuh hanya saat halaman pertama dibuka atau baru dipindah
+if "_sudah" not in st.session_state:
+    st.session_state["_sudah"] = True
+    ANIM["masuk"] = True
+else:
+    ANIM["masuk"] = bool(st.session_state.pop("_masuk", False))
+with st.container(key=f"pg{_ix}"):
+    (page_overview, page_eda, page_model, page_insight)[_ix]()
+# ukuran huruf tab per kartu (ditaruh di sidebar supaya tidak memakan ruang)
+if TOGGLE_CSS:
+    st.sidebar.markdown("<style>" + "\n".join(TOGGLE_CSS) + "</style>",
+                        unsafe_allow_html=True)
+
+# Siapkan perhitungan berat halaman Modelling setelah halaman saat ini tampil.
+# Hasilnya disimpan (cache), jadi saat pindah ke Modelling tidak perlu
+# menunggu model dilatih.
+if _ix != 2:
+    _rf = latih_model()
+    analisis_faktor()
+    if _rf is not None:
+        prediksi_semua(_rf)
