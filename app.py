@@ -1873,7 +1873,15 @@ def _isi_prediksi(rf):
     cfg = {}
     try:
         cc = st.column_config
-        for lebar in (("medium", "small", "small", "small", "small"),):
+        # Streamlit versi baru menerima lebar dalam piksel; total dibuat
+        # lebih kecil dari kartu, sisanya dibagi rata oleh Streamlit.
+        try:
+            ver = tuple(int(x) for x in st.__version__.split(".")[:2])
+        except Exception:
+            ver = (0, 0)
+        piksel = (150, 80, 54, 52, 88)
+        for lebar in ((piksel,) if ver >= (1, 50) else ()) + (
+                ("medium", "small", "small", "small", "small"),):
             try:
                 cfg = {"Produk": cc.TextColumn("Produk", width=lebar[0]),
                        "Brand": cc.TextColumn("Brand", width=lebar[1]),
@@ -2200,12 +2208,13 @@ def page_insight():
                 card_head("Saran untuk brand", "Apa yang membuat pembeli kembali")
                 st.markdown(
                     '<ul class="bl">'
-                    '<li><b>Hasil produk</b> paling menentukan: perbaiki '
-                    'formula yang dinilai kurang efektif.</li>'
-                    '<li>Jaga <b>tekstur</b> dan mutu sepadan harga, bukan '
-                    'sekadar diskon.</li>'
+                    '<li><b>Efektivitas</b> paling menentukan beli ulang: '
+                    'tonjolkan hasil produk.</li>'
+                    f'<li>Harga bukan pembeda (murah {fmt(th["Murah"], 0)}%, '
+                    f'mahal {fmt(th["Mahal"], 0)}% beli lagi): bersaing '
+                    'lewat kualitas.</li>'
                     f'<li><b>{fmt(rec_y, 0)}%</b> yang merekomendasikan '
-                    'kembali membeli: dorong ulasan.</li>'
+                    'kembali membeli: dorong ulasan dan rekomendasi.</li>'
                     '</ul>', unsafe_allow_html=True)
         with bot[1]:
             with card("q"):
