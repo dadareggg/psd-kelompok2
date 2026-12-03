@@ -90,25 +90,21 @@ __ROWS__
    lalu grafik di dalamnya tumbuh dari pangkalnya (mulai pada --cd).
    Saat ganti tab atau filter, --ad = 0 dan --cd kecil, jadi hanya grafik
    yang tumbuh lagi tanpa menunggu. */
-@keyframes boxIn { from { opacity:0; transform:translateY(1.2rem) scale(.985); } to { opacity:1; transform:none; } }
+@keyframes boxIn { from { opacity:0; transform:translateY(.6rem); } to { opacity:1; transform:none; } }
 @keyframes growX { from { transform:scaleX(0); } to { transform:scaleX(1); } }
 @keyframes growY { from { transform:scaleY(0); } to { transform:scaleY(1); } }
 @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
-@keyframes drawLine { from { stroke-dashoffset:1600; } to { stroke-dashoffset:0; } }
 @keyframes spinIn { from { transform:rotate(-90deg) scale(.55); opacity:0; } to { transform:none; opacity:1; } }
-@keyframes zoomIn { from { transform:scale(.85); opacity:0; } to { transform:none; opacity:1; } }
-[class*="st-key-card"], .kpi, .ins, .stat { animation:boxIn .5s cubic-bezier(.2,.7,.2,1) var(--ad,0s) backwards; }
-.hdr, .chips, .st-key-btn_prod { animation:fadeIn .45s ease-out backwards; }
+[class*="st-key-card"], .kpi, .ins, .stat { animation:boxIn .32s ease-out var(--ad,0s) backwards; }
+.hdr, .chips, .st-key-btn_prod { animation:fadeIn .3s ease-out backwards; }
 /* elemen pengatur urutan animasi tidak memakan tempat */
 [data-testid="stElementContainer"]:has(.adv) { display:none !important; }
 /* hanya elemen tanpa atribut transform bawaan Plotly yang diberi transform */
-[data-testid="stPlotlyChart"] .barlayer .point path,
-[data-testid="stPlotlyChart"] .pielayer,
-[data-testid="stPlotlyChart"] .treemaplayer { transform-box:fill-box; }
+[data-testid="stPlotlyChart"] .barlayer .point path { transform-box:fill-box; }
 [class*="st-key-gh"] .barlayer .point path { transform-origin:left center;
-  animation:growX .75s cubic-bezier(.22,.8,.25,1) calc(var(--cd,.05s) + var(--i,0) * .035s) both; }
+  animation:growX .45s ease-out calc(var(--cd,.05s) + var(--i,0) * .02s) both; }
 [class*="st-key-gv"] .barlayer .point path { transform-origin:center bottom;
-  animation:growY .75s cubic-bezier(.22,.8,.25,1) calc(var(--cd,.05s) + var(--i,0) * .035s) both; }
+  animation:growY .45s ease-out calc(var(--cd,.05s) + var(--i,0) * .02s) both; }
 [data-testid="stPlotlyChart"] .barlayer .point:nth-child(2) { --i:1; }
 [data-testid="stPlotlyChart"] .barlayer .point:nth-child(3) { --i:2; }
 [data-testid="stPlotlyChart"] .barlayer .point:nth-child(4) { --i:3; }
@@ -116,25 +112,24 @@ __ROWS__
 [data-testid="stPlotlyChart"] .barlayer .point:nth-child(6) { --i:5; }
 [data-testid="stPlotlyChart"] .barlayer .point:nth-child(7) { --i:6; }
 [data-testid="stPlotlyChart"] .barlayer .point:nth-child(n+8) { --i:7; }
-[data-testid="stPlotlyChart"] .scatterlayer .points path { animation:fadeIn .35s ease-out calc(var(--cd,.05s) + .45s) both; }
-[data-testid="stPlotlyChart"] .scatterlayer .js-line { stroke-dasharray:1600; animation:drawLine .9s ease-out var(--cd,.05s) both; }
-[data-testid="stPlotlyChart"] .scatterlayer .js-fill,
-[data-testid="stPlotlyChart"] .textpoint, [data-testid="stPlotlyChart"] .bartext,
-[data-testid="stPlotlyChart"] .heatmaplayer, [data-testid="stPlotlyChart"] .indicatorlayer {
-  animation:fadeIn .45s ease-out calc(var(--cd,.05s) + .4s) both; }
-[data-testid="stPlotlyChart"] .pielayer { transform-origin:center; animation:spinIn .8s cubic-bezier(.22,.8,.25,1) var(--cd,.05s) both; }
-[data-testid="stPlotlyChart"] .treemaplayer { transform-origin:center; animation:zoomIn .6s ease-out var(--cd,.05s) both; }
-.sbar { animation-delay:var(--cd,.05s) !important; animation-duration:.7s !important; }
-.kring, .ring { animation:spinIn .7s cubic-bezier(.22,.8,.25,1) calc(var(--ad,0s) + .2s) both; }
-.mbv { transform-origin:center bottom; animation:growY .7s cubic-bezier(.22,.8,.25,1) calc(var(--ad,0s) + .2s) both; }
+/* titik, garis, donat, dan treemap cukup memudar per lapisan (satu animasi per
+   grafik, bukan per titik), supaya browser tidak tersendat */
+[data-testid="stPlotlyChart"] .scatterlayer,
+[data-testid="stPlotlyChart"] .bartext,
+[data-testid="stPlotlyChart"] .heatmaplayer,
+[data-testid="stPlotlyChart"] .indicatorlayer,
+[data-testid="stPlotlyChart"] .pielayer,
+[data-testid="stPlotlyChart"] .treemaplayer {
+  animation:fadeIn .35s ease-out calc(var(--cd,.05s) + .1s) both; }
+.sbar { animation-delay:var(--cd,.05s) !important; animation-duration:.45s !important; }
+.kring, .ring { animation:spinIn .4s cubic-bezier(.22,.8,.25,1) calc(var(--ad,0s) + .2s) both; }
+.mbv { transform-origin:center bottom; animation:growY .4s ease-out calc(var(--ad,0s) + .1s) both; }
 @media (prefers-reduced-motion: reduce) { [data-testid="stPlotlyChart"] *, [class*="st-key-card"], .kpi, .ins, .stat { animation:none !important; } }
 
 /* pergantian halaman: konten baru muncul halus, konten lama tidak diredupkan */
 @keyframes pageIn { from { opacity:0; transform:translateY(.6rem); } to { opacity:1; transform:none; } }
 [data-stale="true"], .stale-element, [data-testid="stElementContainer"][data-stale="true"] {
   opacity:1 !important; transition:none !important; }
-section[data-testid="stSidebar"] .stButton button { transition:background .18s ease, color .18s ease; }
-section[data-testid="stSidebar"] .stButton button:active { background:__PRIMARY__; color:#fff; }
 html { font-size: clamp(5px, min(1.9vh, 0.95vw), 22px) !important; }
 html, body, .stApp, .stApp button, .stApp input { font-family:'Lato',sans-serif; }
 .stApp { background:__BG__; color:__INK__; }
@@ -167,14 +162,41 @@ section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] label p
 .logo-sub { color:__PINK2__; font-size:.68rem; letter-spacing:.18em; text-transform:uppercase;
   margin:.5rem 0 1.2rem 0; font-weight:700; }
 section[data-testid="stSidebar"] .stButton button {
-  width:100%; justify-content:flex-start; text-align:left; border:0; border-radius:.7rem;
-  padding:.4rem .8rem; min-height:0; background:transparent; color:#F1E6E9; font-weight:400;
-  box-shadow:none; }
+  width:100%; justify-content:flex-start; border:0; border-radius:.7rem;
+  padding:.4rem .8rem; min-height:0; background:transparent; color:#F1E6E9; box-shadow:none; }
 section[data-testid="stSidebar"] .stButton button p { font-size:.98rem !important; color:inherit !important; letter-spacing:0; }
 section[data-testid="stSidebar"] .stButton button:hover { background:rgba(255,255,255,.08); color:#fff; }
-section[data-testid="stSidebar"] .stButton button[kind="primary"],
-section[data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-primary"] {
-  background:__PRIMARY__; color:#fff; font-weight:700; }
+/* ---------- menu halaman: tab Streamlit, pindah tanpa memuat ulang ---------- */
+.nav-space { height:11.2rem; }
+.st-key-nav [role="tablist"] { position:fixed !important; z-index:1000001; left:1rem; top:7.6rem;
+  width:11.5rem; display:flex !important; flex-direction:column !important; gap:.35rem !important;
+  overflow:visible !important; border:0 !important; box-shadow:none !important; }
+.st-key-nav [role="tab"] { width:100%; height:2.3rem !important; justify-content:flex-start !important;
+  padding:0 .8rem !important; margin:0 !important; border:0 !important; border-radius:.7rem;
+  background:transparent; color:#F1E6E9 !important; cursor:pointer; }
+.st-key-nav [role="tab"] p { font-size:.98rem !important; color:inherit !important; }
+.st-key-nav [role="tab"]:hover { background:rgba(255,255,255,.08); }
+.st-key-nav [role="tab"][aria-selected="true"] { background:__PRIMARY__; color:#fff !important; font-weight:700; }
+.st-key-nav [data-baseweb="tab-highlight"], .st-key-nav [data-baseweb="tab-border"],
+.st-key-nav .react-aria-SelectionIndicator { display:none !important; }
+.st-key-nav [role="tabpanel"] { padding:0 !important; }
+.fmock { display:none; opacity:.45; filter:blur(.6px); pointer-events:none; user-select:none; }
+.fm-p { display:flex; flex-wrap:wrap; gap:.35rem; margin-bottom:.3rem; }
+.fm-p span { padding:.2rem .7rem; border-radius:999px; background:#3C2D32; border:1px solid #58444B;
+  color:#F1E6E9; font-size:.82rem; }
+.fm-s { padding:.4rem .7rem; border-radius:.6rem; background:#3C2D32; border:1px solid #58444B;
+  color:#B9A8AE; font-size:.84rem; }
+.fm-b { margin-top:.6rem; padding:.4rem; text-align:center; border-radius:.7rem; border:1px solid #58444B;
+  color:#F1E6E9; font-size:.9rem; }
+/* halaman Modelling dan Jadi, Beli Lagi?: filter default, buram, tidak bisa dipencet */
+.stApp:has(.st-key-nav [role="tab"]:nth-of-type(n+3)[aria-selected="true"]) .st-key-filter_on { display:none !important; }
+.stApp:has(.st-key-nav [role="tab"]:nth-of-type(n+3)[aria-selected="true"]) .fmock { display:block; }
+@media (max-width: 767px) {
+  .nav-space { display:none; }
+  .st-key-nav [role="tablist"] { position:static !important; width:100%; flex-direction:row !important;
+    flex-wrap:wrap !important; background:#2A1F22; border-radius:.9rem; padding:.3rem !important; }
+  .st-key-nav [role="tab"] { width:auto; }
+}
 .side-h { color:__PINK2__; font-size:.68rem; letter-spacing:.18em; text-transform:uppercase;
   font-weight:700; margin:1.2rem 0 .1rem 0; }
 section[data-testid="stSidebar"] [data-baseweb="select"] > div {
@@ -191,6 +213,8 @@ section[data-testid="stSidebar"] [data-testid="stPills"] button[aria-checked="tr
 section[data-testid="stSidebar"] [data-testid="stPills"] button[data-testid="stBaseButton-pillsActive"] { background:__PRIMARY__; border-color:__PRIMARY__; color:#fff; }
 .st-key-reset button { justify-content:center !important; border:1px solid #58444B !important; margin-top:.3rem; }
 .st-key-reset button:disabled { opacity:.35; }
+/* halaman tanpa filter: filter tampak agak buram dan tidak bisa dipencet */
+.st-key-filter_off { opacity:.45; filter:blur(.6px); pointer-events:none; user-select:none; }
 .how { margin-top:.9rem; padding:.7rem .8rem; border-radius:.8rem; background:rgba(255,255,255,.08);
   color:#F1E6E9; font-size:.78rem; line-height:1.4; }
 .how b { color:__PINK2__; }
@@ -213,7 +237,7 @@ section[data-testid="stSidebar"] [data-testid="stPills"] button[data-testid="stB
   background:#fff !important; border:1px solid __LINE__ !important; border-radius:1.1rem !important;
   box-shadow:0 1px 3px rgba(60,20,30,.05); padding:.95rem 1.1rem .8rem 1.1rem !important;
   overflow:hidden !important; box-sizing:border-box; }
-[class*="st-key-card"] { position:relative; transform:perspective(1600px) rotateY(0deg);
+[class*="st-key-card"] { position:relative;
   transition:transform .6s cubic-bezier(.45,.05,.25,1), box-shadow .2s ease, border-color .2s ease; }
 [class*="st-key-card"]:hover { box-shadow:0 10px 26px rgba(226,59,94,.14); border-color:__PINK2__ !important; }
 .kpi { transition:box-shadow .2s ease, border-color .2s ease; }
@@ -255,7 +279,7 @@ section[data-testid="stSidebar"] [data-testid="stPills"] button[data-testid="stB
 .kpi { position:relative; display:block; height:6.4rem; border:1px solid __LINE__; border-radius:1.1rem;
   background:linear-gradient(135deg,var(--t1) 0%,#fff 78%); box-sizing:border-box;
   box-shadow:0 1px 3px rgba(60,20,30,.05);
-  transform:perspective(900px) rotateY(0deg); transition:transform .6s cubic-bezier(.45,.05,.25,1), box-shadow .2s ease, border-color .2s ease; }
+  transition:transform .6s cubic-bezier(.45,.05,.25,1), box-shadow .2s ease, border-color .2s ease; }
 .kpi > summary { list-style:none; cursor:pointer; display:block; height:100%; box-sizing:border-box;
   padding:.8rem 1.1rem; border-radius:1.1rem; position:relative; overflow:hidden; }
 .kpi > summary::-webkit-details-marker { display:none; }
@@ -466,7 +490,7 @@ section[data-testid="stSidebar"] [data-testid="stPills"] button[data-testid="stB
 .empty { margin-top:1rem; padding:1.4rem 1.6rem; background:#fff; border:1px dashed __PINK2__; border-radius:1.1rem; }
 .empty-t { font-family:'Playfair Display',serif; font-size:1.4rem; font-weight:700; color:__INK__; }
 .empty-s { margin-top:.4rem; font-size:.95rem; color:__MUTED__; line-height:1.45; max-width:34rem; }
-.st-key-reset_empty button { margin-top:.8rem; border:1px solid __PRIMARY__ !important; color:__PRIMARY__ !important; background:#fff !important; }
+[class*="st-key-reset_empty"] button { margin-top:.8rem; border:1px solid __PRIMARY__ !important; color:__PRIMARY__ !important; background:#fff !important; }
 .st-key-btn_prod { padding-top:1.1rem; }
 .st-key-btn_prod button { width:100%; background:__PRIMARY__ !important; color:#fff !important; border:0 !important; border-radius:.8rem;
   min-height:2.6rem; font-weight:700; box-shadow:0 6px 16px rgba(226,59,94,.25); }
@@ -666,21 +690,19 @@ def plot(fig, legend=None, margin=None, key=None, select=None):
     return None
 
 
-ANIM = {"i": 0, "masuk": True}
+ANIM = {"i": 0}
 
 
 def next_ad():
     """Jeda animasi masuk untuk kotak berikutnya (urutan kiri ke kanan,
     atas ke bawah). Bila bukan saat masuk halaman, jedanya nol."""
-    if not ANIM["masuk"]:
-        return 0.0
-    d = 0.05 + ANIM["i"] * 0.06
+    d = 0.03 + ANIM["i"] * 0.03
     ANIM["i"] += 1
     return d
 
 
 def ad_style(d):
-    return f'style="--ad:{d:.2f}s;--cd:{(d + 0.3) if d else 0.05:.2f}s"'
+    return f'style="--ad:{d:.2f}s;--cd:{(d + 0.12) if d else 0.05:.2f}s"'
 
 
 def card(kind):
@@ -690,7 +712,7 @@ def card(kind):
     key = f"card{kind}{_c[0]}"
     d = next_ad()
     st.markdown(f'<style class="adv">.st-key-{key} {{ --ad:{d:.2f}s; '
-                f'--cd:{(d + 0.3) if d else 0.05:.2f}s; }}</style>'
+                f'--cd:{(d + 0.12) if d else 0.05:.2f}s; }}</style>'
                 '<span class="adv"></span>', unsafe_allow_html=True)
     for kw in ({"border": True, "key": key}, {"border": True}):
         try:
@@ -850,6 +872,9 @@ def lolli(labels, values, colors=None, text=None, vmax=None, size=15,
     """Lollipop horizontal: batang tipis dengan titik di ujungnya."""
     text = text or [f"{v:.0f}%" for v in values]
     colors = colors or ramp(values)
+    # teks kursor: kalau ada `hover`, tampilkan itu saja setelah nama
+    tmpl = ("%{y}<br>%{customdata}<extra></extra>" if hover and hover[0].startswith(
+        "Skor relatif") else "%{y}: %{text}<br>%{customdata}<extra></extra>")
     fig = go.Figure()
     fig.add_bar(x=values, y=labels, orientation="h", width=0.12,
                 marker_color=colors, hoverinfo="skip", showlegend=False)
@@ -859,7 +884,7 @@ def lolli(labels, values, colors=None, text=None, vmax=None, size=15,
         cliponaxis=False, showlegend=False,
         marker=dict(size=size, color=colors, line=dict(color="#fff", width=2.5)),
         customdata=hover or [""] * len(values),
-        hovertemplate="%{y}: %{text}<br>%{customdata}<extra></extra>")
+        hovertemplate=tmpl)
     fig.update_xaxes(visible=False, range=[0, (vmax or max(values)) * 1.3])
     fig.update_yaxes(dtick=1)
     plot(fig)
@@ -994,6 +1019,21 @@ def klas_summary(km, cmx):
     return pd.DataFrame(rows)
 
 
+def skor_penting(fim):
+    """Skor kepentingan peubah untuk niat beli ulang, urut naik. Kolom Skor
+    adalah skala relatif (peubah teratas = 100) supaya mudah dibaca; kolom
+    Importance tetap angka asli dari model kelompok."""
+    f = fim[fim["Analisis"] == "Niat Pembelian Ulang"].copy()
+    f["Nama"] = f["Variabel"].map(PRETTY).fillna(f["Variabel"])
+    f["Skor"] = f["Importance"] / f["Importance"].max() * 100
+    return f.sort_values("Importance")
+
+
+def hover_penting(f):
+    return [f"Skor relatif {s_:.0f} dari 100 · skor asli model {fmt(a)}"
+            for s_, a in zip(f["Skor"], f["Importance"])]
+
+
 # ---------------------------------------------------------------- data
 # Data tidak punya kolom jenis produk, jadi dikelompokkan dari kata di nama produk.
 JENIS_RULES = [
@@ -1036,17 +1076,9 @@ if df_all is None:
 
 JENIS = sorted(df_all["jenis"].unique())
 
-if "page" not in st.session_state:
-    st.session_state["page"] = PAGES[0]
-page = st.session_state["page"]
+page = PAGES[0]  # diganti oleh tampilkan() saat tiap halaman digambar
 # CSS sama persis di setiap halaman, jadi browser tidak perlu menggambar ulang
 st.markdown(CSS, unsafe_allow_html=True)
-
-
-def set_page(name):
-    if st.session_state.get("page") != name:
-        st.session_state["_masuk"] = True
-    st.session_state["page"] = name
 
 
 def reset_filters():
@@ -1063,18 +1095,12 @@ def pick_brand(chart_key):
         lab = pts[0].get("y")
         if lab:
             st.session_state["f_brand"] = [lab]
+            st.session_state["_penuh"] = True
 
 
-def nav_button(label, key, active, icon):
-    kw = dict(key=key, type="primary" if active else "secondary",
-              on_click=set_page, args=(label,))
-    for extra in ({"width": "stretch", "icon": icon},
-                  {"use_container_width": True, "icon": icon},
-                  {"use_container_width": True}, {}):
-        try:
-            return st.button(label, **kw, **extra)
-        except Exception:
-            continue
+def reset_dari_halaman():
+    reset_filters()
+    st.session_state["_penuh"] = True
 
 
 # ---------------------------------------------------------------- sidebar
@@ -1086,38 +1112,46 @@ with st.sidebar:
     st.markdown(f'<div class="logo-wrap">{logo_html}</div>'
                 '<div class="logo-sub">Analisis ulasan skincare</div>',
                 unsafe_allow_html=True)
-    for i, p in enumerate(PAGES):
-        nav_button(p, f"nav{i}", page == p, ICONS[i])
-
-    st.markdown('<div class="side-h">Filter data</div>',
+    # tempat kosong untuk menu halaman (tab yang ditempel di sini lewat CSS)
+    st.markdown('<div class="nav-space"></div>'
+                '<div class="side-h">Filter data</div>',
                 unsafe_allow_html=True)
-    st.session_state.setdefault("f_tipe", [])
-    st.session_state.setdefault("f_brand", [])
-    st.session_state.setdefault("f_jenis", [])
-    st.markdown('<div class="side-l">Tipe kulit</div>', unsafe_allow_html=True)
-    try:
-        pilih_tipe = st.pills("Tipe kulit", TIPE, selection_mode="multi",
-                              key="f_tipe", label_visibility="collapsed")
-    except Exception:
-        pilih_tipe = st.multiselect("Tipe kulit", TIPE, placeholder="Semua",
-                                    key="f_tipe")
-    pilih_tipe = list(pilih_tipe or [])
-    # pilihan brand dan jenis saling menyesuaikan, supaya tidak ada kombinasi kosong
-    _sj = [j for j in st.session_state.get("f_jenis", []) if j in JENIS]
-    _all_b = sorted(df_all["brand"].unique())
-    _bopt = (sorted(df_all[df_all["jenis"].isin(_sj)]["brand"].unique())
-             if _sj else _all_b)
-    _sb = [b for b in st.session_state.get("f_brand", []) if b in _bopt]
-    _jopt = (sorted(df_all[df_all["brand"].isin(_sb)]["jenis"].unique())
-             if _sb else JENIS)
-    _sj = [j for j in _sj if j in _jopt]
-    st.session_state["f_brand"], st.session_state["f_jenis"] = _sb, _sj
-    pilih_brand = st.multiselect("Brand", _bopt, placeholder="Semua",
-                                 key="f_brand")
-    pilih_jenis = st.multiselect("Jenis produk", _jopt, placeholder="Semua",
-                                 key="f_jenis")
-    st.button("Hapus filter", key="reset", on_click=reset_filters,
-              disabled=not (pilih_tipe or pilih_brand or pilih_jenis))
+    with st.container(key="filter_on"):
+        st.session_state.setdefault("f_tipe", [])
+        st.session_state.setdefault("f_brand", [])
+        st.session_state.setdefault("f_jenis", [])
+        st.markdown('<div class="side-l">Tipe kulit</div>', unsafe_allow_html=True)
+        try:
+            pilih_tipe = st.pills("Tipe kulit", TIPE, selection_mode="multi",
+                                  key="f_tipe", label_visibility="collapsed")
+        except Exception:
+            pilih_tipe = st.multiselect("Tipe kulit", TIPE, placeholder="Semua",
+                                        key="f_tipe")
+        pilih_tipe = list(pilih_tipe or [])
+        # pilihan brand dan jenis saling menyesuaikan, supaya tidak ada kombinasi kosong
+        _sj = [j for j in st.session_state.get("f_jenis", []) if j in JENIS]
+        _all_b = sorted(df_all["brand"].unique())
+        _bopt = (sorted(df_all[df_all["jenis"].isin(_sj)]["brand"].unique())
+                 if _sj else _all_b)
+        _sb = [b for b in st.session_state.get("f_brand", []) if b in _bopt]
+        _jopt = (sorted(df_all[df_all["brand"].isin(_sb)]["jenis"].unique())
+                 if _sb else JENIS)
+        _sj = [j for j in _sj if j in _jopt]
+        st.session_state["f_brand"], st.session_state["f_jenis"] = _sb, _sj
+        pilih_brand = st.multiselect("Brand", _bopt, placeholder="Semua",
+                                     key="f_brand")
+        pilih_jenis = st.multiselect("Jenis produk", _jopt, placeholder="Semua",
+                                     key="f_jenis")
+        st.button("Hapus filter", key="reset", on_click=reset_filters,
+                  disabled=not (pilih_tipe or pilih_brand or pilih_jenis))
+    # tiruan filter dalam keadaan default; hanya tampil di halaman tanpa filter
+    chip = "".join(f"<span>{t}</span>" for t in TIPE)
+    st.markdown(
+        f'<div class="fmock" aria-hidden="true"><div class="side-l">Tipe kulit'
+        f'</div><div class="fm-p">{chip}</div><div class="side-l">Brand</div>'
+        '<div class="fm-s">Semua</div><div class="side-l">Jenis produk</div>'
+        '<div class="fm-s">Semua</div><div class="fm-b">Hapus filter</div></div>',
+        unsafe_allow_html=True)
     st.markdown(
         '<div class="src">Sumber: sociolla.com (web scraping)<br>'
         'Kelompok 2 (K1) · Pengantar Sains Data</div>',
@@ -1154,7 +1188,8 @@ def empty_state():
         'kombinasi filter ini</div><div class="empty-s">Pilihan di sidebar '
         'tidak saling bertemu di data. Hapus salah satu filter untuk melihat '
         'grafiknya lagi.</div></div>', unsafe_allow_html=True)
-    st.button("Hapus semua filter", key="reset_empty", on_click=reset_filters)
+    st.button("Hapus semua filter", key=f"reset_empty_{PAGES.index(page)}",
+              on_click=reset_dari_halaman)
 
 
 def tampil_produk():
@@ -1216,7 +1251,7 @@ def header(title, sub):
              f'<div class="chip"><b>{src["nama_produk"].nunique()}</b>produk</div>'
              f'<div class="chip"><b>{src["brand"].nunique()}</b>brand</div>')
     b.markdown(f'<div class="chips">{chips}</div>', unsafe_allow_html=True)
-    if page in PAGES[:2]:
+    if page == PAGES[0]:
         with c:
             if st.button("Peringkat produk", key="btn_prod"):
                 buka_produk()
@@ -1664,7 +1699,7 @@ bener benar banget, abis habis hari setelah sebelum pas.""".replace(",", " ").re
 SAMAKAN = {"lembab": "lembap", "lembut": "lembut"}
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, max_entries=32)
 def kata_sentimen(teks, n=10):
     """Persen ulasan yang memuat tiap kata (satu kata dihitung sekali per
     ulasan), setelah kata umum dibuang."""
@@ -1706,7 +1741,8 @@ def latih_model():
         d[cols], d["beli_lagi"], test_size=0.2, stratify=d["beli_lagi"],
         random_state=42)
     m = RandomForestClassifier(n_estimators=200, min_samples_leaf=5,
-                               random_state=42, n_jobs=-1).fit(xtr, ytr)
+                               random_state=42, n_jobs=2).fit(xtr, ytr)
+    m.n_jobs = 1  # prediksi cukup satu inti, hemat memori di server kecil
     p = m.predict(xte)
     rec = {k_: float(((p == k_) & (yte == k_)).sum() / max((yte == k_).sum(), 1))
            for k_ in ["Yes", "Maybe", "No"]}
@@ -1952,27 +1988,31 @@ def page_model():
                 kartu_prediksi(rf)
     with c2:
         with card("m"):
-            card_head("Akurasi Klasifikasi", "Seberapa sering tebakan model benar",
+            penting = tab_now("t_klas", ["Matriks", "Peubah penting"]) != "Matriks"
+            card_head("Akurasi Klasifikasi",
+                      "Skor relatif, teratas = 100 (bukan persen)" if penting
+                      else "Seberapa sering tebakan model benar",
                       ins={
                 "Matriks": [
                     ("Cara baca", "Baris adalah jawaban asli reviewer, kolom adalah tebakan model Random Forest. Kotak diagonal berisi tebakan yang benar."),
                     ("Temuan", f"Akurasi {fmt(r4['acc'], 0)}%, hanya sedikit di atas tebakan 'semua Yes' ({fmt(r4['nir'], 0)}%). Yes dikenali {rc0['Yes'] * 100:.0f}%, tetapi Maybe {rc0['Maybe'] * 100:.0f}% dan No {rc0['No'] * 100:.0f}%."),
                     ("Kenapa", "Hampir semua reviewer menjawab Yes, jadi model jarang belajar mengenali yang ragu atau tidak mau.")],
                 "Peubah penting": [
-                    ("Cara baca", "Makin panjang batang, makin sering model memakai peubah itu untuk menebak."),
-                    ("Catatan", "Harga dan brand ikut tinggi karena nilainya sangat beragam, jadi sering dipakai model untuk memilah. Ini cara kerja model, belum tentu alasan pembeli kembali."),
+                    ("Arti angka", "Skor kepentingan peubah menurut model Random Forest, tanpa satuan. Diskalakan sendiri: peubah teratas = 100, lainnya dibandingkan dengannya. Skor 50 berarti setengah skor teratas, bukan 50% pengaruh atau akurasi."),
+                    ("Cara baca", "Makin panjang batang, makin besar peran peubah itu dalam tebakan model."),
+                    ("Catatan", "Harga dan brand ikut tinggi karena nilainya sangat beragam, jadi bisa tampak lebih penting bagi model. Ini cara kerja model, belum tentu alasan pembeli kembali."),
                     ("Saran", "Pakai model sebagai petunjuk arah, bukan alat prediksi.")],
                 }[tab_now("t_klas", ["Matriks", "Peubah penting"])])
             v = toggle(["Matriks", "Peubah penting"], "t_klas")
             if v == "Peubah penting":
-                f4 = fim[fim["Analisis"] == "Niat Pembelian Ulang"].copy()
-                f4["Nama"] = f4["Variabel"].map(PRETTY).fillna(f4["Variabel"])
-                f4 = f4.sort_values("Importance").tail(8)
-                lolli(f4["Nama"].tolist(), f4["Importance"].round(1).tolist(),
-                      text=[f"{a:.0f}" for a in f4["Importance"]], size=11)
+                f4 = skor_penting(fim).tail(8)
+                lolli(f4["Nama"].tolist(), f4["Skor"].round(1).tolist(),
+                      text=[f"{a:.0f}" for a in f4["Skor"]], size=11,
+                      hover=hover_penting(f4))
                 top = f4.iloc[::-1]["Nama"].head(3).tolist()
                 result(f"Teratas: <b>{top[0]}</b>, <b>{top[1]}</b>, dan "
-                       f"<b>{top[2]}</b>.")
+                       f"<b>{top[2]}</b>. Angka adalah skor relatif "
+                       "terhadap peubah teratas.")
             else:
                 k4 = cmx[cmx["Analisis"] == "Niat Pembelian Ulang"]
                 kls = ["No", "Maybe", "Yes"]
@@ -2056,8 +2096,8 @@ def page_model():
                            "condong ke faktor 1, harga ke faktor 2.")
                 else:
                     sk = fa["skor"]
-                    sk = sk if len(sk) <= 900 else sk.sample(
-                        900, random_state=1)
+                    sk = sk if len(sk) <= 600 else sk.sample(
+                        600, random_state=1)
                     fig = go.Figure()
                     for cls in ["Yes", "Maybe", "No"]:
                         s_ = sk[sk["beli_lagi"] == cls]
@@ -2137,9 +2177,7 @@ def page_insight():
     r4 = klas_summary(km, cmx).query("analisis == 'Niat Pembelian Ulang'"
                                      ).iloc[0]
     th = tier_harga(d)
-    f4 = fim[fim["Analisis"] == "Niat Pembelian Ulang"].copy()
-    f4["Nama"] = f4["Variabel"].map(PRETTY).fillna(f4["Variabel"])
-    f4 = f4.sort_values("Importance")
+    f4 = skor_penting(fim)
     puas_top = [n_ for n_ in f4["Nama"][::-1]
                 if n_ not in ("Brand", "Harga min", "Harga maks",
                               "Tipe kulit")][:2]
@@ -2157,7 +2195,7 @@ def page_insight():
                   f"{fmt(rec_y, 0)}% dari mereka ingin beli lagi, sementara "
                   f"yang tidak merekomendasikan hanya {fmt(rec_n, 0)}%"),
                  ("Hasil produk paling diperhatikan",
-                  "Efektivitas dan rating paling banyak dipakai model untuk "
+                  "Efektivitas dan rating paling berperan saat model "
                   "menebak siapa yang kembali"),
                  ("Harga bukan pembeda",
                   f"Murah {fmt(th['Murah'], 0)}%, sedang {fmt(th['Sedang'], 0)}%, "
@@ -2181,15 +2219,17 @@ def page_insight():
         with mid[0]:
             with card("q"):
                 card_head("Faktor penentu beli ulang",
-                          "Peubah penting dari model klasifikasi (Random Forest)",
+                          "Skor relatif Random Forest, teratas = 100 (bukan persen)",
                           ins=[
-                    ("Cara baca", "Makin panjang batang, makin sering model memakai peubah itu untuk menebak apakah pembeli kembali. Diambil dari model klasifikasi di halaman Modelling."),
-                    ("Temuan", f"{puas_top[0]} dan {puas_top[1].lower()} paling dipakai model."),
-                    ("Catatan", f"Harga dan brand ikut tinggi karena nilainya sangat beragam, sehingga sering dipakai model untuk memilah. Persen beli ulang produk murah, sedang, dan mahal hampir sama ({th['Murah']:.0f}%, {th['Sedang']:.0f}%, {th['Mahal']:.0f}%)."),
+                    ("Arti angka", "Skor kepentingan peubah, tanpa satuan, diskalakan sendiri: teratas = 100. Bukan persen pengaruh atau akurasi."),
+                    ("Cara baca", "Makin panjang batang, makin besar peran peubah itu dalam menebak apakah pembeli kembali. Sama dengan tab Peubah penting di Modelling."),
+                    ("Temuan", f"{puas_top[0]} dan {puas_top[1].lower()} paling berperan di model."),
+                    ("Catatan", f"Harga dan brand ikut tinggi karena nilainya sangat beragam, sehingga bisa tampak lebih penting bagi model. Persen beli ulang produk murah, sedang, dan mahal hampir sama ({th['Murah']:.0f}%, {th['Sedang']:.0f}%, {th['Mahal']:.0f}%)."),
                     ("Saran", "Fokus pada hasil produk, bukan harga.")])
-                lolli(f4["Nama"].tolist(), f4["Importance"].round(1).tolist(),
-                      text=[f"{a:.0f}" for a in f4["Importance"]],
-                      colors=[PRIMARY] * len(f4), size=10)
+                lolli(f4["Nama"].tolist(), f4["Skor"].round(1).tolist(),
+                      text=[f"{a:.0f}" for a in f4["Skor"]],
+                      colors=[PRIMARY] * len(f4), size=10,
+                      hover=hover_penting(f4))
         with mid[1]:
             with card("q"):
                 card_head("Kesimpulan", "Menjawab tujuan proyek")
@@ -2244,27 +2284,34 @@ def page_insight():
                     unsafe_allow_html=True)
 
 
-# Tiap halaman dibungkus wadah dengan key sendiri. Saat halaman berganti, wadah
-# lama diganti utuh oleh wadah baru, lalu animasi masuk (CSS pageIn) berjalan.
-_ix = PAGES.index(page)
-# animasi masuk penuh hanya saat halaman pertama dibuka atau baru dipindah
-if "_sudah" not in st.session_state:
-    st.session_state["_sudah"] = True
-    ANIM["masuk"] = True
-else:
-    ANIM["masuk"] = bool(st.session_state.pop("_masuk", False))
-with st.container(key=f"pg{_ix}"):
-    (page_overview, page_eda, page_model, page_insight)[_ix]()
-# ukuran huruf tab per kartu (ditaruh di sidebar supaya tidak memakan ruang)
-if TOGGLE_CSS:
-    st.sidebar.markdown("<style>" + "\n".join(TOGGLE_CSS) + "</style>",
-                        unsafe_allow_html=True)
+# Keempat halaman digambar sekaligus di dalam tab, jadi pindah halaman terjadi
+# di browser saja (instan, tanpa menjalankan ulang aplikasi). Tiap halaman
+# dibungkus fragment supaya ganti tab grafik hanya memuat ulang halaman itu.
+FUNGSI = (page_overview, page_eda, page_model, page_insight)
 
-# Siapkan perhitungan berat halaman Modelling setelah halaman saat ini tampil.
-# Hasilnya disimpan (cache), jadi saat pindah ke Modelling tidak perlu
-# menunggu model dilatih.
-if _ix != 2:
-    _rf = latih_model()
-    analisis_faktor()
-    if _rf is not None:
-        prediksi_semua(_rf)
+
+@st.fragment
+def tampilkan(ix):
+    global page
+    if st.session_state.pop("_penuh", False):
+        st.rerun()  # filter diubah dari dalam halaman: sidebar ikut diperbarui
+    page = PAGES[ix]
+    # nomor kartu, grafik, dan urutan animasi tetap per halaman
+    _c[0] = _n[0] = ix * 100
+    ANIM["i"] = 0
+    TOGGLE_CSS.clear()
+    with st.container(key=f"pg{ix}"):
+        FUNGSI[ix]()
+    # ukuran huruf tombol tab grafik, ditaruh bersama halamannya
+    if TOGGLE_CSS:
+        st.markdown('<style class="adv">' + "\n".join(TOGGLE_CSS)
+                    + '</style><span class="adv"></span>',
+                    unsafe_allow_html=True)
+
+
+st.session_state.pop("_penuh", None)
+with st.container(key="nav"):
+    tabs = st.tabs([f"{ic} {p}" for ic, p in zip(ICONS, PAGES)])
+for _i, _tab in enumerate(tabs):
+    with _tab:
+        tampilkan(_i)
