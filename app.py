@@ -412,6 +412,15 @@ section[data-testid="stSidebar"] [data-testid="stPills"] button[data-testid="stB
 .pred .pb { height:.32rem; border-radius:99px; background:__LINE__; margin-top:.3rem; overflow:hidden; }
 .pred .pb i { display:block; height:100%; }
 
+/* tabel muatan faktor */
+.muat { max-height:calc(var(--row) - 8.6rem); overflow:auto; }
+.muat table { width:100%; border-collapse:separate; border-spacing:2px; table-layout:fixed;
+  font-size:max(10.5px,.74rem); line-height:1.25; color:__INK__; }
+.muat th, .muat td { border:0 !important; padding:.08rem .35rem !important; }
+.muat thead th { color:__MUTED__; font-weight:700; text-align:center; font-size:max(9.5px,.68rem); }
+.muat th:first-child { width:38%; text-align:left; font-weight:400; white-space:nowrap; }
+.muat td { text-align:center; border-radius:.3rem; font-variant-numeric:tabular-nums; }
+
 /* teks dalam kartu */
 .bl { margin:.1rem 0 0 0; padding-left:1.05rem; font-size:max(11.5px,.9rem); line-height:1.38; color:__INK__; }
 .bl li { margin-bottom:.35rem; } .bl b { color:__PRIMARY__; }
@@ -650,7 +659,7 @@ def sel_points(ev):
             return []
 
 
-def plot(fig, legend=None, margin=None, key=None, select=None):
+def plot(fig, legend=None, margin=None, key=None, select=None, kecil=None):
     # select: None, "rerun", atau fungsi yang dipanggil saat titik diklik.
     # Tinggi grafik diatur CSS (mengisi sisa ruang kartu).
     fig.update_layout(
@@ -666,6 +675,12 @@ def plot(fig, legend=None, margin=None, key=None, select=None):
                      linecolor=LINE, automargin=True)
     fig.update_yaxes(zeroline=False, tickfont=dict(size=12, color=INK),
                      automargin=True)
+    if kecil:  # judul dan angka sumbu kecil (grafik skor ulasan)
+        huruf = dict(size=8, color=MUTED)
+        fig.update_xaxes(title=dict(text=kecil[0], font=dict(size=9, color=INK),
+                                    standoff=2), tickfont=huruf)
+        fig.update_yaxes(title=dict(text=kecil[1], font=dict(size=9, color=INK),
+                                    standoff=2), tickfont=huruf)
     try:  # sudut batang membulat (Plotly 5.24 ke atas); versi lama melewatinya
         fig.update_traces(marker_cornerradius=6, selector=dict(type="bar"))
     except Exception:
@@ -874,7 +889,7 @@ def lolli(labels, values, colors=None, text=None, vmax=None, size=15,
     colors = colors or ramp(values)
     # teks kursor: kalau ada `hover`, tampilkan itu saja setelah nama
     tmpl = ("%{y}<br>%{customdata}<extra></extra>" if hover and hover[0].startswith(
-        "Skor relatif") else "%{y}: %{text}<br>%{customdata}<extra></extra>")
+        "Turun ") else "%{y}: %{text}<br>%{customdata}<extra></extra>")
     fig = go.Figure()
     fig.add_bar(x=values, y=labels, orientation="h", width=0.12,
                 marker_color=colors, hoverinfo="skip", showlegend=False)
@@ -1001,37 +1016,48 @@ def chart_efek(d, size=15):
     return ef
 
 
+KELAS = ["No", "Maybe", "Yes"]
+
+
 def load_klas():
-    return (load_csv("klasifikasi_metrics.csv"),
-            load_csv("confusion_matrix.csv"),
-            load_csv("feature_importance.csv"))
+    """Hasil model klasifikasi (dibuat oleh scripts/model_beli_lagi.py):
+    prediksi tiap ulasan dan pentingnya tiap peubah."""
+    pr, imp = load_csv("klas_prediksi.csv"), load_csv("klas_importance.csv")
+    if pr is None or imp is None:
+        st.error("Jalankan dulu `python scripts/model_beli_lagi.py`.")
+        st.stop()
+    return pr, imp
 
 
-def klas_summary(km, cmx):
-    rows = []
-    for nama in km["Analisis"].unique():
-        c_ = cmx[cmx["Analisis"] == nama]
-        tot = c_["Jumlah"].sum()
-        akt = c_.groupby("Aktual")["Jumlah"].sum()
-        acc = c_.loc[c_["Prediksi"] == c_["Aktual"], "Jumlah"].sum() / tot
-        rows.append(dict(analisis=nama, acc=acc * 100,
-                         nir=akt.max() / tot * 100))
-    return pd.DataFrame(rows)
+def klas_summary(pr):
+    pv = pd.crosstab(pr["aktual"], pr["prediksi"]).reindex(
+        index=KELAS, columns=KELAS, fill_value=0)
+    benar = np.diag(pv.values).astype(float)
+    recall = benar / pv.sum(axis=1).values
+    presisi = benar / np.maximum(pv.sum(axis=0).values, 1)
+    f1 = 2 * presisi * recall / np.maximum(presisi + recall, 1e-9)
+    return dict(matriks=pv, acc=benar.sum() / pv.values.sum() * 100,
+                nir=pv.sum(axis=1).max() / pv.values.sum() * 100,
+                recall=dict(zip(KELAS, recall * 100)),
+                macro_f1=f1.mean() * 100)
 
 
-def skor_penting(fim):
-    """Skor kepentingan peubah untuk niat beli ulang, urut naik. Kolom Skor
-    adalah skala relatif (peubah teratas = 100) supaya mudah dibaca; kolom
-    Importance tetap angka asli dari model kelompok."""
-    f = fim[fim["Analisis"] == "Niat Pembelian Ulang"].copy()
-    f["Nama"] = f["Variabel"].map(PRETTY).fillna(f["Variabel"])
-    f["Skor"] = f["Importance"] / f["Importance"].max() * 100
-    return f.sort_values("Importance")
+NAMA_FITUR = {"review_final": "Isi ulasan", "n_kata": "Panjang ulasan",
+              "sub_mean": "Rata-rata sub-rating", "harga_mid": "Harga tengah"}
+
+
+def skor_penting(imp):
+    """Permutation importance: turunnya macro F1 (dalam poin, skala 0-100)
+    bila isi satu peubah diacak. Urut naik."""
+    f = imp.copy()
+    f["Nama"] = [NAMA_FITUR.get(v) or PRETTY.get(v)
+                 or v.replace("skin_", "Profil: ") for v in f["fitur"]]
+    f["Poin"] = f["pentingnya"] * 100
+    return f.sort_values("Poin")
 
 
 def hover_penting(f):
-    return [f"Skor relatif {s_:.0f} dari 100 · skor asli model {fmt(a)}"
-            for s_, a in zip(f["Skor"], f["Importance"])]
+    return [f"Turun {fmt(a)} poin macro F1 bila diacak" for a in f["Poin"]]
 
 
 # ---------------------------------------------------------------- data
@@ -1716,43 +1742,6 @@ def kata_sentimen(teks, n=10):
 
 
 # ================================================================ model & faktor
-RF_FITUR = [("sub_rating_efektivitas", "Efektivitas"),
-            ("sub_rating_tekstur", "Tekstur"),
-            ("sub_rating_kualitas_harga", "Kualitas harga"),
-            ("sub_rating_kemasan", "Kemasan"),
-            ("lama_ord", "Lama pakai")]
-LAMA_LABEL = list(LAMA_ORD)
-
-
-@st.cache_resource(show_spinner=False)
-def latih_model():
-    """Random Forest standar, dilatih ulang di dashboard supaya bisa dicoba
-    langsung. Data dibagi 80% latih dan 20% uji (stratified, seed tetap)."""
-    try:
-        from sklearn.ensemble import RandomForestClassifier
-        from sklearn.model_selection import train_test_split
-    except Exception:
-        return None
-    d = df_all.copy()
-    d["lama_ord"] = d["lama_penggunaan"].map(LAMA_ORD)
-    cols = [c for c, _ in RF_FITUR]
-    d = d.dropna(subset=cols)
-    xtr, xte, ytr, yte = train_test_split(
-        d[cols], d["beli_lagi"], test_size=0.2, stratify=d["beli_lagi"],
-        random_state=42)
-    m = RandomForestClassifier(n_estimators=200, min_samples_leaf=5,
-                               random_state=42, n_jobs=2).fit(xtr, ytr)
-    m.n_jobs = 1  # prediksi cukup satu inti, hemat memori di server kecil
-    p = m.predict(xte)
-    rec = {k_: float(((p == k_) & (yte == k_)).sum() / max((yte == k_).sum(), 1))
-           for k_ in ["Yes", "Maybe", "No"]}
-    return dict(model=m, cols=cols, classes=list(m.classes_),
-                acc=float((p == yte).mean() * 100),
-                nir=float(yte.value_counts(normalize=True).max() * 100),
-                recall=rec,
-                n_tr=len(xtr), n_te=len(xte))
-
-
 @st.cache_resource(show_spinner=False)
 def analisis_faktor():
     """Analisis faktor (rotasi varimax). Jumlah faktor dari aturan Kaiser
@@ -1823,18 +1812,6 @@ def analisis_faktor():
                 skor=skor)
 
 
-@st.cache_resource(show_spinner=False)
-def prediksi_semua(_rf):
-    """Peluang Yes, Maybe, No untuk setiap ulasan, dihitung sekali saja."""
-    x = df_all.assign(lama_ord=df_all["lama_penggunaan"].map(LAMA_ORD))[
-        _rf["cols"]]
-    ok = x.notna().all(axis=1)
-    pr = pd.DataFrame(_rf["model"].predict_proba(x[ok]),
-                      columns=_rf["classes"], index=x.index[ok])
-    out = df_all.loc[ok, ["brand", "nama_produk", "rating"]].join(pr)
-    return out
-
-
 def _bar_prediksi(yes, maybe, no):
     """Batang 100% bertumpuk: Yes, Maybe, No (dalam persen)."""
     seg = "".join(
@@ -1850,7 +1827,7 @@ SEMUA_BRAND = "Semua brand"
 TABEL_H = 210  # tinggi tabel prediksi (piksel); sisa kartu untuk isian
 
 
-def _isi_prediksi(rf):
+def _isi_prediksi():
     """Brand (atau semua brand) dan produk (opsional). Ringkasan selalu di
     atas; tabel di bawahnya bisa diurutkan dengan klik judul kolom (klik
     sekali urut turun/naik, klik lagi untuk membalik)."""
@@ -1871,7 +1848,9 @@ def _isi_prediksi(rf):
             produk = st.selectbox("Produk (opsional)",
                                   ["Semua produk"] + prods, key=kw["key"])
             produk = None if produk == "Semua produk" else produk
-    pa = prediksi_semua(rf)
+    pa = load_klas()[0]
+    pa = pa.assign(**{k_: (pa["prediksi"] == k_).astype(float)
+                      for k_ in ["Yes", "Maybe", "No"]})
     d = pa if semua else pa[pa["brand"] == brand]
     if len(d) == 0:
         result("Belum ada ulasan lengkap untuk pilihan ini.")
@@ -1926,7 +1905,7 @@ def _isi_prediksi(rf):
                        "Rating": cc.NumberColumn("Rating", format="%.2f",
                                                  width=lebar[3]),
                        "Yes (%)": cc.ProgressColumn(
-                           "Peluang Yes", min_value=0, max_value=100,
+                           "Prediksi Yes", min_value=0, max_value=100,
                            format="%.0f%%", width=lebar[4])}
                 break
             except Exception:
@@ -1942,11 +1921,30 @@ def _isi_prediksi(rf):
             continue
 
 
-def kartu_prediksi(rf):
+def kartu_prediksi():
     # fragment: mengganti brand atau produk hanya memuat ulang kartu ini,
     # bukan seluruh halaman, jadi terasa lebih cepat
     frag = getattr(st, "fragment", None)
-    (frag(_isi_prediksi) if frag else _isi_prediksi)(rf)
+    (frag(_isi_prediksi) if frag else _isi_prediksi)()
+
+
+def tabel_muatan(fa):
+    """Muatan faktor sebagai tabel HTML: nama peubah tidak bisa bertumpuk."""
+    mu = fa["muatan"].sort_values(fa["muatan"].columns[0], ascending=False)
+    warna = [PRIMARY, PLUM, TEAL]
+    kepala = "".join(f"<th>F{j + 1}: {n_}</th>"
+                     for j, n_ in enumerate(fa["nama"]))
+    baris = ""
+    for nama, row in mu.iterrows():
+        sel = ""
+        for j, v_ in enumerate(row.values):
+            kuat = min(abs(float(v_)), 1.0)
+            sel += (f'<td style="background:{mix("#ffffff", warna[j % 3], kuat)};'
+                    f'color:{"#fff" if kuat >= 0.55 else INK}">{fmt(v_, 2)}</td>')
+        baris += f"<tr><th>{nama}</th>{sel}</tr>"
+    st.markdown(f'<div class="muat"><table><thead><tr><th>Peubah</th>{kepala}'
+                f'</tr></thead><tbody>{baris}</tbody></table></div>',
+                unsafe_allow_html=True)
 
 
 # ================================================================ HALAMAN 3
@@ -1954,14 +1952,11 @@ def page_model():
     header("Apa Kata <i>Modelnya</i>?",
            "Coba prediksi beli lagi per produk, lalu lihat faktor "
            "tersembunyi di balik penilaian")
-    km, cmx, fim = load_klas()
+    pr, imp = load_klas()
     rules = load_csv("rules.csv")
-    ks = klas_summary(km, cmx)
-    r4 = ks[ks["analisis"] == "Niat Pembelian Ulang"].iloc[0]
-    rc0 = km[km["Analisis"] == "Niat Pembelian Ulang"].set_index(
-        "Kelas")["Recall"]
+    r4 = klas_summary(pr)
+    rc0 = r4["recall"]
     fa = analisis_faktor()
-    rf = latih_model()
     if fa is not None:
         nm_f = " dan ".join(n_.lower() for n_ in fa["nama"])
         sebut = "; ".join(f"Faktor {j + 1} = <b>{n_}</b>"
@@ -1978,51 +1973,40 @@ def page_model():
                       "Prediksi beli lagi per produk",
                       ins=[
                 ("Cara pakai", "Pilih Semua brand atau satu brand, lalu produk kalau perlu. Klik judul kolom untuk mengurutkan, klik lagi untuk membalik urutan. Untuk semua brand, tabel memuat 100 produk dengan ulasan terbanyak."),
-                ("Cara baca", "Kotak pink di atas adalah ringkasan pilihanmu: batangnya menunjukkan porsi peluang Yes, Maybe, dan No. Di tabel, Peluang Yes adalah rata-rata peluang pembeli produk itu kembali membeli: makin kecil, makin perlu diperhatikan."),
-                ("Cara kerja", f"Random Forest 200 pohon membaca efektivitas, tekstur, kualitas harga, kemasan, dan lama pakai tiap ulasan, lalu peluangnya dirata-ratakan per produk. Akurasi uji {fmt(rf['acc'], 0)}% (tebakan 'semua Yes' {fmt(rf['nir'], 0)}%)." if rf else "Random Forest 200 pohon, dilatih 80% data dan diuji 20%.")])
-            if rf is None:
-                result("Prediksi butuh paket <b>scikit-learn</b>. "
-                       "Jalankan <code>pip install -r requirements.txt"
-                       "</code>.")
-            else:
-                kartu_prediksi(rf)
+                ("Cara baca", "Kotak pink di atas adalah ringkasan pilihanmu: porsi ulasan yang ditebak Yes, Maybe, dan No. Di tabel, Prediksi Yes adalah persen ulasan produk itu yang ditebak akan membeli lagi: makin kecil, makin perlu diperhatikan."),
+                ("Cara kerja", f"Gradient boosting (HistGradientBoosting) membaca rating, sub-rating, harga, brand, lama pakai, profil kulit, dan isi ulasan. Karena Yes mendominasi, salah menebak Maybe dan No diberi bobot lebih besar. Tiap ulasan ditebak oleh model yang tidak dilatih dengan ulasan itu.")])
+            kartu_prediksi()
     with c2:
         with card("m"):
             penting = tab_now("t_klas", ["Matriks", "Peubah penting"]) != "Matriks"
             card_head("Akurasi Klasifikasi",
-                      "Skor relatif, teratas = 100 (bukan persen)" if penting
+                      "Poin macro F1 yang hilang bila diacak" if penting
                       else "Seberapa sering tebakan model benar",
                       ins={
                 "Matriks": [
-                    ("Cara baca", "Baris adalah jawaban asli reviewer, kolom adalah tebakan model Random Forest. Kotak diagonal berisi tebakan yang benar."),
-                    ("Temuan", f"Akurasi {fmt(r4['acc'], 0)}%, hanya sedikit di atas tebakan 'semua Yes' ({fmt(r4['nir'], 0)}%). Yes dikenali {rc0['Yes'] * 100:.0f}%, tetapi Maybe {rc0['Maybe'] * 100:.0f}% dan No {rc0['No'] * 100:.0f}%."),
-                    ("Kenapa", "Hampir semua reviewer menjawab Yes, jadi model jarang belajar mengenali yang ragu atau tidak mau.")],
+                    ("Cara baca", "Baris adalah jawaban asli reviewer, kolom adalah tebakan model. Kotak diagonal berisi tebakan yang benar."),
+                    ("Temuan", f"Yes dikenali {rc0['Yes']:.0f}%, Maybe {rc0['Maybe']:.0f}%, No {rc0['No']:.0f}%. Akurasi {fmt(r4['acc'], 0)}% (tebakan 'semua Yes' {fmt(r4['nir'], 0)}%), macro F1 {fmt(r4['macro_f1'], 0)} dari 100."),
+                    ("Data timpang", "Sekitar 85% jawaban Yes. Maybe dan No diberi bobot kesalahan lebih besar, dan model dinilai juga dengan macro F1, yang memberi tiap kelas porsi sama.")],
                 "Peubah penting": [
-                    ("Arti angka", "Skor kepentingan peubah menurut model Random Forest, tanpa satuan. Diskalakan sendiri: peubah teratas = 100, lainnya dibandingkan dengannya. Skor 50 berarti setengah skor teratas, bukan 50% pengaruh atau akurasi."),
-                    ("Cara baca", "Makin panjang batang, makin besar peran peubah itu dalam tebakan model."),
-                    ("Catatan", "Harga dan brand ikut tinggi karena nilainya sangat beragam, jadi bisa tampak lebih penting bagi model. Ini cara kerja model, belum tentu alasan pembeli kembali."),
-                    ("Saran", "Pakai model sebagai petunjuk arah, bukan alat prediksi.")],
+                    ("Arti angka", "Satuannya poin macro F1 (skala 0 sampai 100): seberapa banyak nilai model turun bila isi peubah itu diacak, diukur pada data uji."),
+                    ("Cara baca", "Makin panjang batang, makin bergantung model pada peubah itu."),
+                    ("Catatan", "Ini cara kerja model, belum tentu penyebab pembeli kembali. Peubah yang mirip bisa saling menggantikan sehingga angkanya mengecil."),
+                    ("Saran", "Pakai model sebagai petunjuk arah, karena Maybe dan No masih sering terlewat.")],
                 }[tab_now("t_klas", ["Matriks", "Peubah penting"])])
             v = toggle(["Matriks", "Peubah penting"], "t_klas")
             if v == "Peubah penting":
-                f4 = skor_penting(fim).tail(8)
-                lolli(f4["Nama"].tolist(), f4["Skor"].round(1).tolist(),
-                      text=[f"{a:.0f}" for a in f4["Skor"]], size=11,
+                f4 = skor_penting(imp).tail(8)
+                lolli(f4["Nama"].tolist(), f4["Poin"].round(2).tolist(),
+                      text=[fmt(a) for a in f4["Poin"]], size=11,
                       hover=hover_penting(f4))
                 top = f4.iloc[::-1]["Nama"].head(3).tolist()
-                result(f"Teratas: <b>{top[0]}</b>, <b>{top[1]}</b>, dan "
-                       f"<b>{top[2]}</b>. Angka adalah skor relatif "
-                       "terhadap peubah teratas.")
+                result(f"Teratas: <b>{top[0]}</b>, <b>{top[1].lower()}</b>, "
+                       f"<b>{top[2].lower()}</b>. Angka = poin macro F1.")
             else:
-                k4 = cmx[cmx["Analisis"] == "Niat Pembelian Ulang"]
-                kls = ["No", "Maybe", "Yes"]
-                pv = k4.pivot_table(index="Aktual", columns="Prediksi",
-                                    values="Jumlah", aggfunc="sum",
-                                    fill_value=0).reindex(
-                    index=kls, columns=kls, fill_value=0)
+                pv = r4["matriks"]
                 norm = pv.div(pv.sum(axis=1).replace(0, 1), axis=0)
                 fig = go.Figure(go.Heatmap(
-                    z=norm.values, x=kls, y=kls, text=pv.values,
+                    z=norm.values, x=KELAS, y=KELAS, text=pv.values,
                     texttemplate="%{text}", showscale=False,
                     colorscale=[[0, BLUSH], [1, PRIMARY]], xgap=4, ygap=4,
                     textfont=dict(size=12),
@@ -2033,8 +2017,8 @@ def page_model():
                 plot(fig)
                 result(f"Akurasi <b>{fmt(r4['acc'], 0)}%</b> (semua Yes "
                        f"{fmt(r4['nir'], 0)}%). Benar: Yes "
-                       f"{rc0['Yes'] * 100:.0f}%, Maybe "
-                       f"{rc0['Maybe'] * 100:.0f}%, No {rc0['No'] * 100:.0f}%.")
+                       f"{rc0['Yes']:.0f}%, Maybe "
+                       f"{rc0['Maybe']:.0f}%, No {rc0['No']:.0f}%.")
         # ---------------- analisis faktor
         with card("m"):
             card_head("Analisis faktor", "Faktor tersembunyi di balik penilaian",
@@ -2076,23 +2060,8 @@ def page_model():
                            f"atas 1: {sebut}. KMO {fmt(fa['kmo'], 2)}, "
                            "data layak dianalisis.")
                 elif v == "Muatan":
-                    mu = fa["muatan"].copy()
-                    mu = mu.sort_values(mu.columns[0])
-                    fig = go.Figure()
-                    for j, nm_ in enumerate(fa["label"]):
-                        fig.add_bar(
-                            name=nm_, y=mu.index, x=mu[nm_].round(2),
-                            orientation="h",
-                            marker_color=[PRIMARY, PLUM, TEAL][j % 3],
-                            hovertemplate="%{y}, " + nm_ +
-                            ": %{x}<extra></extra>")
-                    fig.update_layout(barmode="group", bargap=0.25)
-                    fig.update_yaxes(dtick=1, tickfont=dict(size=11,
-                                                            color=INK))
-                    fig.update_xaxes(range=[-0.25, 1.0], showgrid=True,
-                                     gridcolor=LINE, title="Muatan faktor")
-                    plot(fig)
-                    result(sebut + ". Efektivitas sampai niat beli ulang "
+                    tabel_muatan(fa)
+                    result("Makin pekat, makin kuat. Baris 1 sampai 6 "
                            "condong ke faktor 1, harga ke faktor 2.")
                 else:
                     sk = fa["skor"]
@@ -2107,11 +2076,10 @@ def page_model():
                             marker=dict(size=5, opacity=0.55,
                                         color=BELI_COLORS[cls]),
                             hovertemplate=cls + "<extra></extra>")
-                    fig.update_xaxes(title=fa["label"][0], showgrid=True,
-                                     gridcolor=LINE)
-                    fig.update_yaxes(title=fa["label"][1], showgrid=True,
-                                     gridcolor=LINE)
-                    plot(fig)
+                    sumbu = dict(showgrid=True, gridcolor=LINE)
+                    fig.update_xaxes(**sumbu)
+                    fig.update_yaxes(**sumbu)
+                    plot(fig, kecil=(fa["label"][0], fa["label"][1]))
                     result("Ulasan No bergeser ke kiri (kepuasan rendah), "
                            "sedangkan naik turun menurut harga tidak "
                            "membedakan Yes, Maybe, dan No.")
@@ -2151,12 +2119,12 @@ def page_model():
         insight(PAGES[2], "Apa kata model?",
                 f"{fmt(r4['acc'], 0)}% vs {fmt(r4['nir'], 0)}%",
                 "akurasi model dibanding tebakan 'semua Yes'",
-                [("Hanya unggul tipis",
+                [("Akurasi hanya unggul tipis",
                   f"Selisih {fmt(r4['acc'] - r4['nir'], 1)} poin dari tebakan "
                   "'semua Yes'"),
-                 ("Kelas kecil sulit ditebak",
-                  f"No dikenali {rc0['No'] * 100:.0f}%, Maybe "
-                  f"{rc0['Maybe'] * 100:.0f}%"),
+                 ("Yang ragu mulai terbaca",
+                  f"Dengan bobot kelas, No dikenali {rc0['No']:.0f}% dan "
+                  f"Maybe {rc0['Maybe']:.0f}%"),
                  (f"Ada {fa['k'] if fa else 2} faktor tersembunyi",
                   f"{nm_f.capitalize()}. Niat beli ulang ikut kepuasan")], half=True)
 
@@ -2173,14 +2141,11 @@ def page_insight():
     ef = efek_hubungan(d)
     r_h, r_rat = r_of(ef, "Harga"), r_of(ef, "Rating")
     r_eff = r_of(ef, "Efektivitas")
-    km, cmx, fim = load_klas()
-    r4 = klas_summary(km, cmx).query("analisis == 'Niat Pembelian Ulang'"
-                                     ).iloc[0]
+    pr, imp = load_klas()
+    r4 = klas_summary(pr)
     th = tier_harga(d)
-    f4 = skor_penting(fim)
-    puas_top = [n_ for n_ in f4["Nama"][::-1]
-                if n_ not in ("Brand", "Harga min", "Harga maks",
-                              "Tipe kulit")][:2]
+    f4 = skor_penting(imp).tail(10)
+    top3_f = f4["Nama"].tolist()[::-1][:3]
     # brand untuk Sociolla: % beli ulang dari brand dengan minimal 100 ulasan
     gb = d.groupby("brand")["beli_lagi"].agg([pct_yes, "size"])
     gb = gb[gb["size"] >= 100].sort_values("pct_yes", ascending=False)
@@ -2195,8 +2160,8 @@ def page_insight():
                   f"{fmt(rec_y, 0)}% dari mereka ingin beli lagi, sementara "
                   f"yang tidak merekomendasikan hanya {fmt(rec_n, 0)}%"),
                  ("Hasil produk paling diperhatikan",
-                  "Efektivitas dan rating paling berperan saat model "
-                  "menebak siapa yang kembali"),
+                  f"{top3_f[0]}, {top3_f[1].lower()}, dan {top3_f[2].lower()} "
+                  "paling berperan di model"),
                  ("Harga bukan pembeda",
                   f"Murah {fmt(th['Murah'], 0)}%, sedang {fmt(th['Sedang'], 0)}%, "
                   f"mahal {fmt(th['Mahal'], 0)}% ingin beli lagi")])
@@ -2219,15 +2184,15 @@ def page_insight():
         with mid[0]:
             with card("q"):
                 card_head("Faktor penentu beli ulang",
-                          "Skor relatif Random Forest, teratas = 100 (bukan persen)",
+                          "Poin macro F1 yang hilang bila peubah diacak",
                           ins=[
-                    ("Arti angka", "Skor kepentingan peubah, tanpa satuan, diskalakan sendiri: teratas = 100. Bukan persen pengaruh atau akurasi."),
-                    ("Cara baca", "Makin panjang batang, makin besar peran peubah itu dalam menebak apakah pembeli kembali. Sama dengan tab Peubah penting di Modelling."),
-                    ("Temuan", f"{puas_top[0]} dan {puas_top[1].lower()} paling berperan di model."),
-                    ("Catatan", f"Harga dan brand ikut tinggi karena nilainya sangat beragam, sehingga bisa tampak lebih penting bagi model. Persen beli ulang produk murah, sedang, dan mahal hampir sama ({th['Murah']:.0f}%, {th['Sedang']:.0f}%, {th['Mahal']:.0f}%)."),
+                    ("Arti angka", "Satuannya poin macro F1 (skala 0 sampai 100): turunnya nilai model bila isi peubah itu diacak. Bukan persen pengaruh."),
+                    ("Cara baca", "Makin panjang batang, makin bergantung model pada peubah itu. Sama dengan tab Peubah penting di Modelling."),
+                    ("Temuan", f"{top3_f[0]}, {top3_f[1].lower()}, dan {top3_f[2].lower()} paling berperan."),
+                    ("Catatan", f"Persen beli ulang produk murah, sedang, dan mahal hampir sama ({th['Murah']:.0f}%, {th['Sedang']:.0f}%, {th['Mahal']:.0f}%). Ini cara kerja model, belum tentu sebab-akibat."),
                     ("Saran", "Fokus pada hasil produk, bukan harga.")])
-                lolli(f4["Nama"].tolist(), f4["Skor"].round(1).tolist(),
-                      text=[f"{a:.0f}" for a in f4["Skor"]],
+                lolli(f4["Nama"].tolist(), f4["Poin"].round(2).tolist(),
+                      text=[fmt(a) for a in f4["Poin"]],
                       colors=[PRIMARY] * len(f4), size=10,
                       hover=hover_penting(f4))
         with mid[1]:
@@ -2248,7 +2213,7 @@ def page_insight():
                 card_head("Saran untuk brand", "Apa yang membuat pembeli kembali")
                 st.markdown(
                     '<ul class="bl">'
-                    '<li><b>Efektivitas</b> paling menentukan beli ulang: '
+                    '<li><b>Efektivitas</b> aspek produk paling berperan: '
                     'tonjolkan hasil produk.</li>'
                     f'<li>Harga bukan pembeda (murah {fmt(th["Murah"], 0)}%, '
                     f'mahal {fmt(th["Mahal"], 0)}% beli lagi): bersaing '
