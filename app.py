@@ -292,12 +292,15 @@ section[data-testid="stSidebar"] [data-testid="stPills"] button[data-testid="stB
 .kpi .kf { transition:visibility 0s linear .3s; }
 .kpi[open] .kf { visibility:hidden; }
 .kpi .kb { position:absolute; inset:0; z-index:2; box-sizing:border-box; transform:rotateY(180deg);
-  display:flex; flex-direction:column; justify-content:center; padding:.6rem 1rem; border-radius:1.1rem;
-  background:#fff; font-size:max(11px,.8rem); line-height:1.35; color:__INK__;
+  display:flex; flex-direction:column; justify-content:safe center; padding:.5rem .8rem; border-radius:1.1rem;
+  background:#fff; font-size:max(10px,.7rem); line-height:1.28; color:__INK__;
+  overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--t2) transparent;
   visibility:hidden; transition:visibility 0s linear .3s; }
+.kpi .kb::-webkit-scrollbar { width:4px; }
+.kpi .kb::-webkit-scrollbar-thumb { background:var(--t2); border-radius:4px; }
 .kpi[open] .kb { visibility:visible; }
 .kpi .kb b { color:var(--t2); }
-.kpi .kb .kbh { font-size:.7rem; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--t2); margin-bottom:.2rem; }
+.kpi .kb .kbh { font-size:.62rem; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--t2); margin-bottom:.15rem; }
 @keyframes pop { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
 .kpi.t0 { --t1:#FDE3EA; --t2:#E23B5E; } .kpi.t1 { --t1:#FFE8DA; --t2:#D9662F; }
 .kpi.t2 { --t1:#EDE4F7; --t2:#6D4C9F; } .kpi.t3 { --t1:#D9F0EF; --t2:#1F8A8A; }
@@ -2143,6 +2146,9 @@ def page_insight():
     r_eff = r_of(ef, "Efektivitas")
     pr, imp = load_klas()
     r4 = klas_summary(pr)
+    rc_m, rc_n = r4["recall"]["Maybe"], r4["recall"]["No"]
+    ragu = d[d["beli_lagi"] != "Yes"]
+    ragu_tinggi = (ragu["rating"] >= 4).mean() * 100
     th = tier_harga(d)
     f4 = skor_penting(imp).tail(10)
     top3_f = f4["Nama"].tolist()[::-1][:3]
@@ -2204,8 +2210,11 @@ def page_insight():
                     'dan efektivitas. Harga tidak ikut menentukan.</li>'
                     '<li>Analisis faktor menemukan dua faktor, kepuasan dan '
                     'level harga. Niat beli ulang ikut kepuasan.</li>'
-                    f'<li>Model hanya unggul tipis dari tebakan mayoritas '
-                    f'({fmt(r4["acc"], 0)}% vs {fmt(r4["nir"], 0)}%).</li>'
+                    f'<li>Rating tinggi belum menjamin beli lagi: '
+                    f'<b>{fmt(ragu_tinggi, 0)}%</b> ulasan Maybe atau No '
+                    'tetap memberi rating 4 ke atas. Karena itu model hanya '
+                    f'mengenali sekitar {fmt((rc_m + rc_n) / 2 / 10, 0)} dari '
+                    '10 yang ragu atau tidak.</li>'
                     '</ul>', unsafe_allow_html=True)
         bot = st.columns(3, gap="small")
         with bot[0]:
