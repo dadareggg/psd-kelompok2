@@ -1052,7 +1052,7 @@ def skor_penting(imp):
     f = imp.copy()
     f["Nama"] = [NAMA_FITUR.get(v) or PRETTY.get(v)
                  or v.replace("skin_", "Profil: ") for v in f["fitur"]]
-    f["Poin"] = f["pentingnya"] * 100
+    f["Poin"] = f["pentingnya"].clip(lower=0) * 100  # negatif = tak berpengaruh
     return f.sort_values("Poin")
 
 
@@ -1974,7 +1974,7 @@ def page_model():
                       ins=[
                 ("Cara pakai", "Pilih Semua brand atau satu brand, lalu produk kalau perlu. Klik judul kolom untuk mengurutkan, klik lagi untuk membalik urutan. Untuk semua brand, tabel memuat 100 produk dengan ulasan terbanyak."),
                 ("Cara baca", "Kotak pink di atas adalah ringkasan pilihanmu: porsi ulasan yang ditebak Yes, Maybe, dan No. Di tabel, Prediksi Yes adalah persen ulasan produk itu yang ditebak akan membeli lagi: makin kecil, makin perlu diperhatikan."),
-                ("Cara kerja", f"Gradient boosting (HistGradientBoosting) membaca rating, sub-rating, harga, brand, lama pakai, profil kulit, dan isi ulasan. Karena Yes mendominasi, salah menebak Maybe dan No diberi bobot lebih besar. Tiap ulasan ditebak oleh model yang tidak dilatih dengan ulasan itu.")])
+                ("Cara kerja", f"Random Forest membaca rating, sub-rating, harga, lama pakai, panjang ulasan, dan profil kulit. Karena Yes mendominasi, data latih diseimbangkan dengan SMOTE (contoh Maybe dan No ditambah secara sintetis sampai setara Yes). Tiap ulasan ditebak oleh model yang tidak dilatih dengan ulasan itu.")])
             kartu_prediksi()
     with c2:
         with card("m"):
@@ -1986,7 +1986,7 @@ def page_model():
                 "Matriks": [
                     ("Cara baca", "Baris adalah jawaban asli reviewer, kolom adalah tebakan model. Kotak diagonal berisi tebakan yang benar."),
                     ("Temuan", f"Yes dikenali {rc0['Yes']:.0f}%, Maybe {rc0['Maybe']:.0f}%, No {rc0['No']:.0f}%. Akurasi {fmt(r4['acc'], 0)}% (tebakan 'semua Yes' {fmt(r4['nir'], 0)}%), macro F1 {fmt(r4['macro_f1'], 0)} dari 100."),
-                    ("Data timpang", "Sekitar 85% jawaban Yes. Maybe dan No diberi bobot kesalahan lebih besar, dan model dinilai juga dengan macro F1, yang memberi tiap kelas porsi sama.")],
+                    ("Data timpang", "Sekitar 85% jawaban Yes. Maybe dan No diperbanyak dengan SMOTE pada data latih, dan model dinilai juga dengan macro F1, yang memberi tiap kelas porsi sama.")],
                 "Peubah penting": [
                     ("Arti angka", "Satuannya poin macro F1 (skala 0 sampai 100): seberapa banyak nilai model turun bila isi peubah itu diacak, diukur pada data uji."),
                     ("Cara baca", "Makin panjang batang, makin bergantung model pada peubah itu."),
@@ -2000,8 +2000,8 @@ def page_model():
                       text=[fmt(a) for a in f4["Poin"]], size=11,
                       hover=hover_penting(f4))
                 top = f4.iloc[::-1]["Nama"].head(3).tolist()
-                result(f"Teratas: <b>{top[0]}</b>, <b>{top[1].lower()}</b>, "
-                       f"<b>{top[2].lower()}</b>. Angka = poin macro F1.")
+                result(f"Teratas: <b>{top[0]}</b> dan <b>{top[1].lower()}</b>, "
+                       f"jauh di atas yang lain. Angka = poin macro F1.")
             else:
                 pv = r4["matriks"]
                 norm = pv.div(pv.sum(axis=1).replace(0, 1), axis=0)
@@ -2123,7 +2123,7 @@ def page_model():
                   f"Selisih {fmt(r4['acc'] - r4['nir'], 1)} poin dari tebakan "
                   "'semua Yes'"),
                  ("Yang ragu mulai terbaca",
-                  f"Dengan bobot kelas, No dikenali {rc0['No']:.0f}% dan "
+                  f"Dengan SMOTE, No dikenali {rc0['No']:.0f}% dan "
                   f"Maybe {rc0['Maybe']:.0f}%"),
                  (f"Ada {fa['k'] if fa else 2} faktor tersembunyi",
                   f"{nm_f.capitalize()}. Niat beli ulang ikut kepuasan")], half=True)
@@ -2159,9 +2159,9 @@ def page_insight():
                 [("Yang merekomendasikan, kembali membeli",
                   f"{fmt(rec_y, 0)}% dari mereka ingin beli lagi, sementara "
                   f"yang tidak merekomendasikan hanya {fmt(rec_n, 0)}%"),
-                 ("Hasil produk paling diperhatikan",
-                  f"{top3_f[0]}, {top3_f[1].lower()}, dan {top3_f[2].lower()} "
-                  "paling berperan di model"),
+                 ("Penilaian produk paling berperan",
+                  f"{top3_f[0]} dan {top3_f[1].lower()} paling berperan di "
+                  "model, jauh di atas peubah lain"),
                  ("Harga bukan pembeda",
                   f"Murah {fmt(th['Murah'], 0)}%, sedang {fmt(th['Sedang'], 0)}%, "
                   f"mahal {fmt(th['Mahal'], 0)}% ingin beli lagi")])
@@ -2188,7 +2188,7 @@ def page_insight():
                           ins=[
                     ("Arti angka", "Satuannya poin macro F1 (skala 0 sampai 100): turunnya nilai model bila isi peubah itu diacak. Bukan persen pengaruh."),
                     ("Cara baca", "Makin panjang batang, makin bergantung model pada peubah itu. Sama dengan tab Peubah penting di Modelling."),
-                    ("Temuan", f"{top3_f[0]}, {top3_f[1].lower()}, dan {top3_f[2].lower()} paling berperan."),
+                    ("Temuan", f"{top3_f[0]} dan {top3_f[1].lower()} paling berperan, jauh di atas peubah lain."),
                     ("Catatan", f"Persen beli ulang produk murah, sedang, dan mahal hampir sama ({th['Murah']:.0f}%, {th['Sedang']:.0f}%, {th['Mahal']:.0f}%). Ini cara kerja model, belum tentu sebab-akibat."),
                     ("Saran", "Fokus pada hasil produk, bukan harga.")])
                 lolli(f4["Nama"].tolist(), f4["Poin"].round(2).tolist(),
